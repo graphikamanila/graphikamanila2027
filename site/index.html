@@ -497,7 +497,7 @@ button,input,select,textarea{font-family:inherit}
 
 /* recap video card */
 .vid{margin:0;width:100%}
-.vid-card{position:relative;display:block;aspect-ratio:3/2;border-radius:18px;overflow:hidden;border:2px solid var(--yellow);box-shadow:0 30px 60px rgba(0,0,0,.35);background:var(--dark)}
+.vid-card{position:relative;display:block;aspect-ratio:16/9;border-radius:18px;overflow:hidden;border:2px solid var(--yellow);box-shadow:0 30px 60px rgba(0,0,0,.35);background:var(--dark)}
 .vid-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s ease}
 .vid-card::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(20,12,45,.05),rgba(20,12,45,.45));pointer-events:none}
 .vid-card:hover img{transform:scale(1.04)}
@@ -525,6 +525,9 @@ button,input,select,textarea{font-family:inherit}
 
 /* hide Side Events card when speakers show 2 per row */
 @media (min-width:641px) and (max-width:1024px){.cards .card-side{display:none!important}}
+
+/* price gradient spans just the number on both cards */
+.pass .price{width:max-content;max-width:100%}
 </style>
 </head>
 <body>
@@ -738,7 +741,7 @@ button,input,select,textarea{font-family:inherit}
     <div class="inc-title reveal"><span>Ticket inclusions</span></div>
     <div class="inc-grid">
       <article class="inc-card"><img class="inc-char inc-bird" src="assets/float/inc-bird.webp" width="480" height="361" alt="" aria-hidden="true" loading="eager" decoding="async" data-s="-.03" style="--d:.05s"><div class="ln-ico"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="18" width="52" height="28" rx="4"/><path d="M42 18v28" stroke-dasharray="3 4"/><path d="M13 27h20M13 33h14M13 39h10M47 26h6M47 32h6M47 38h6"/></svg></div><div><h4>Event Admission</h4><p>Access to a <b>2-day conference with 14 amazing talks</b> about creativity &amp; inspiration! <a href="#speakers">Meet our speakers</a>. And enjoy the benefit of the diverse line-up for Graphika 2027.</p></div></article>
-      <article class="inc-card"><img class="inc-char inc-mush" src="assets/float/inc-mush.webp" width="480" height="429" alt="" aria-hidden="true" loading="eager" decoding="async" data-s=".03" style="--d:.15s"><div class="ln-ico"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 24h36l-3 30H17z"/><path d="M24 30V16a8 8 0 0 1 16 0v14"/><path d="M26 42h12"/></svg></div><div><h4>Conference Kit</h4><p><b>The exclusive Graphika Art Book 2027</b>, plus more surprises in your kit!</p></div></article>
+      <article class="inc-card"><img class="inc-char inc-mush" src="assets/float/inc-mush.webp" width="480" height="429" alt="" aria-hidden="true" loading="eager" decoding="async" data-s=".03" style="--d:.15s"><div class="ln-ico"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 24h36l-3 30H17z"/><path d="M24 30V16a8 8 0 0 1 16 0v14"/><path d="M26 42h12"/></svg></div><div><h4>Conference Kit</h4><p><b>The exclusive Graphika Art Book 2027</b>, plus more exciting surprises all in your official Graphika goodie bag!</p></div></article>
       <article class="inc-card"><img class="inc-char inc-duo" src="assets/float/inc-duo.webp" width="480" height="341" alt="" aria-hidden="true" loading="eager" decoding="async" data-s="-.03" style="--d:.25s"><div class="ln-ico"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="32" cy="32" r="4"/><circle cx="34" cy="12" r="5"/><circle cx="12" cy="28" r="5"/><circle cx="52" cy="26" r="4"/><circle cx="18" cy="50" r="5"/><circle cx="48" cy="50" r="5"/><path d="M33 17l-1 11M17 29l11 2M48 27l-12 4M21 46l8-11M44 46l-9-11"/></svg></div><div><h4>Networking</h4><p><b>Focus on meaningful connections.</b> Here’s an opportunity to connect and re-connect with like-minded creatives from the Philippines and beyond.</p></div></article>
       <article class="inc-card"><img class="inc-char inc-cow" src="assets/float/inc-cow-tilt.webp" width="480" height="402" alt="" aria-hidden="true" loading="eager" decoding="async" data-s=".03" style="--d:.35s"><div class="ln-ico"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="12" width="52" height="36" rx="4"/><path d="M14 24h22M14 31h22M14 38h14"/><circle cx="46" cy="30" r="6"/><path d="M42 35l-2 15 6-4 6 4-2-15"/></svg></div><div><h4>E-Certificate</h4><p><b>Proof of your participation in Graphika Manila 2027.</b> Generate your own Certificate of Attendance by using your ticket number.</p></div></article>
     </div>
