@@ -52,7 +52,7 @@ def fix(s):
     return s
 header = fix(header).replace('<header class="navbar">', '<header class="navbar show">')
 footer = fix(footer)
-heads = re.findall(r'<link rel="(?:icon|apple-touch-icon)"[^>]*>|<meta name="theme-color"[^>]*>', t)
+heads = re.findall(r'<link rel="(?:icon|apple-touch-icon)"[^>]*>|<meta name="theme-color"[^>]*>|<meta property="og:(?:type|site_name|image(?::width|:height|:alt)?)"[^>]*>|<meta name="twitter:(?:card|image)"[^>]*>', t)
 heads = '\n'.join(h.replace('href="assets/', 'href="../../assets/').replace('href="favicon.ico', 'href="../../favicon.ico') for h in heads)
 
 STAR = '<svg viewBox="0 0 24 24"><path d="M12 0c.6 6.2 5.8 11.4 12 12-6.2.6-11.4 5.8-12 12-.6-6.2-5.8-11.4-12-12C6.2 11.4 11.4 6.2 12 0z"/></svg>'

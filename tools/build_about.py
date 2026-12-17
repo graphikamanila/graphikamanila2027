@@ -16,7 +16,7 @@ def fix(s):
     return s
 header = fix(header).replace('<header class="navbar">', '<header class="navbar show">')
 footer = fix(footer)
-heads = re.findall(r'<link rel="(?:icon|apple-touch-icon)"[^>]*>|<meta name="theme-color"[^>]*>', t)
+heads = re.findall(r'<link rel="(?:icon|apple-touch-icon)"[^>]*>|<meta name="theme-color"[^>]*>|<meta property="og:(?:type|site_name|image(?::width|:height|:alt)?)"[^>]*>|<meta name="twitter:(?:card|image)"[^>]*>', t)
 heads = '\n'.join(h.replace('href="assets/', f'href="{P}assets/').replace('href="favicon.ico', f'href="{P}favicon.ico') for h in heads)
 
 CHEV = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>'

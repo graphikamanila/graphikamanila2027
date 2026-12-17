@@ -16,7 +16,7 @@ def fix(s):
     return s
 header = fix(header).replace('<header class="navbar">', '<header class="navbar show">')
 footer = fix(footer)
-heads = re.findall(r'<link rel="(?:icon|apple-touch-icon)"[^>]*>|<meta name="theme-color"[^>]*>', t)
+heads = re.findall(r'<link rel="(?:icon|apple-touch-icon)"[^>]*>|<meta name="theme-color"[^>]*>|<meta property="og:(?:type|site_name|image(?::width|:height|:alt)?)"[^>]*>|<meta name="twitter:(?:card|image)"[^>]*>', t)
 heads = '\n'.join(h.replace('href="assets/', f'href="{P}assets/').replace('href="favicon.ico', f'href="{P}favicon.ico') for h in heads)
 
 
