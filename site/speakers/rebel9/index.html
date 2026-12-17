@@ -11,12 +11,12 @@
 <meta name="theme-color" content="#251D3E">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Graphika Manila 2027">
-<meta property="og:image" content="https://2027.graphikamanila.com/assets/share/og-graphika-2027-v2.jpg">
+<meta property="og:image" content="https://2027.graphikamanila.com/assets/share/og-graphika-2027-v3.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Graphika Manila 2027 poster: March 20 &amp; 21, 2027 at SMX Convention Center, Pasay">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://2027.graphikamanila.com/assets/share/og-graphika-2027-v2.jpg">
+<meta name="twitter:image" content="https://2027.graphikamanila.com/assets/share/og-graphika-2027-v3.jpg">
 <meta name="description" content="Rebel9 at Graphika Manila 2027, March 20 &amp; 21, 2027, SMX Convention Center, Pasay.">
 <style>
 @font-face{font-family:"Space Grotesk";font-weight:400;src:url(../../assets/fonts/space-grotesk-400.woff2) format("woff2");font-display:swap}
@@ -503,6 +503,26 @@ button,input,select,textarea{font-family:inherit}
 .vid-card .play svg{width:40%;margin-left:7%}
 .vid figcaption{margin-top:14px;font-weight:700;color:#fff;font-size:15px;text-align:center}
 
+/* dog up a little (desktop) */
+@media (min-width:701px){.pass .pc-box{margin-bottom:20px}}
+
+/* student id note */
+.price-row{display:flex;align-items:stretch;flex-wrap:wrap;gap:6px 16px;margin:clamp(12px,1.4vw,18px) 0 clamp(10px,1.2vw,14px)}
+.price-row .price{margin:0}
+.price-row .pass-note{display:flex;align-items:center;align-self:stretch;padding-top:0;padding-bottom:0}
+.pass-note{display:inline-block;flex:none;align-self:center;position:relative;z-index:2;padding:6px 10px;border:1px solid rgba(154,130,230,.55);border-radius:8px;background:rgba(121,93,212,.12);color:#B4A2F0;font-family:"Bungee",sans-serif;font-size:10px;letter-spacing:.06em;line-height:1.35;text-transform:uppercase;white-space:nowrap}
+@media (max-width:700px){.pass-note{font-size:10px;padding:5px 8px;background:rgba(37,29,62,.88)}}
+
+/* small platforms pass behind the other floaties */
+.floaties .fl{z-index:2}
+.floaties .fl-plat-sm-a,.floaties .fl-plat-sm-b{z-index:1}
+
+/* narrow two-column pass cards: keep text left so characters have room */
+@media (min-width:880px) and (max-width:1180px){.pass .checks{max-width:64%}.pass-note{background:rgba(37,29,62,.9);z-index:3}}
+
+/* hide Side Events card when speakers show 2 per row */
+@media (min-width:641px) and (max-width:1024px){.cards .card-side{display:none!important}}
+
 /* perf-bg */ .sp-hero > .bg{filter:none!important;mix-blend-mode:normal!important}
 /* ---------- Speaker page ---------- */
 body{background:var(--dark)}
@@ -601,7 +621,7 @@ body{background:var(--dark)}
     <div class="sp-text">
       <a class="sp-back" href="../../index.html#speakers"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg> 2027 Speakers</a>
       <h1 class="sp-name">Rebel9</h1>
-      <p class="sp-who">Jungwook Kim – Director</p>
+      
       <p class="sp-field">Creative Studio</p>
       <p class="sp-loc"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg> Seoul, South Korea</p>
       <div class="sp-bio"><p>REBEL9 is a multidisciplinary creative group based in Seoul, South Korea, bringing together designers, programmers, planners, researchers, and creative specialists to explore the future of cultural experiences. Working at the intersection of technology, design, archives, and physical spaces, the studio develops projects that transform cultural resources into engaging experiences.</p><p>Its practice spans exhibition design, museum experiences, digital systems, publishing, graphics, and interactive environments. Guided by continuous research and experimentation, REBEL9 seeks new ways to connect people with stories, collections, and cultural memories.</p><p>Its work has received international recognition, including the Red Dot Award for Communication Design and the iF DESIGN AWARD for Interior Architecture – Exhibition.</p></div><div class="sp-links"><a href="https://www.rebel9.co.kr/" target="_blank" rel="noopener">Website <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></a><a href="https://instagram.com/rebel9_/" target="_blank" rel="noopener">Instagram <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></a><a href="https://facebook.com/rebel9archive/" target="_blank" rel="noopener">Facebook <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></a><a href="https://vimeo.com/rebel9/" target="_blank" rel="noopener">Vimeo <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></a></div>
