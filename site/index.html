@@ -884,7 +884,7 @@ button,input,select,textarea{font-family:inherit}
         var R=c.getBoundingClientRect(), W=R.width, H=R.height, pr=parseFloat(getComputedStyle(c).paddingRight);
         if(tall){
           var T=[rr(h3,R)]; if(rate) T.push(rr(rate,R));
-          if(desk){var u0=rr(ul,R); T.push({l:u0.l,r:textR(R),t:u0.t,b:u0.b});}
+          if(desk){[].forEach.call(ul.querySelectorAll('li'),function(li,ix){if(li.hidden)return;var q=rr(li,R);T.push({l:q.l,r:ix===0?q.r:Math.min(q.r,W*0.66),t:q.t,b:q.b});});}
           var lfAt=function(y0,y1,h,topY){var a=Math.max(0,Math.floor((y0-topY)/h*20)),b=Math.min(19,Math.floor((y1-topY)/h*20)),mn=1;for(var i=a;i<=b;i++)mn=Math.min(mn,PROF[i]);return mn;};
           var best=null;
           for(var h=(H-10)/0.9; h>60; h-=3){
