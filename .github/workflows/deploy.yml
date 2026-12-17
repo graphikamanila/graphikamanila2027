@@ -14,18 +14,18 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     env:
-      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
       - name: Skip if FTP secrets are not set yet
-        if: env.FTP_SERVER == ''
-        run: echo "::warning::FTP_SERVER secret is not set, so nothing was published."
+        if: env.FTP_PASSWORD == ''
+        run: echo "::warning::FTP_PASSWORD secret is not set, so nothing was published."
       - name: Upload changed files over FTPS
-        if: env.FTP_SERVER != ''
+        if: env.FTP_PASSWORD != ''
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
+          server: ftp.graphikamanila.com
+          username: deploy2027@graphikamanila.com
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftps
           security: loose
