@@ -508,6 +508,13 @@ button,input,select,textarea{font-family:inherit}
 
 /* dog up a little (desktop) */
 @media (min-width:701px){.pass .pc-box{margin-bottom:20px}}
+
+/* student id note */
+.price-row{display:flex;align-items:stretch;flex-wrap:wrap;gap:6px 16px;margin:clamp(12px,1.4vw,18px) 0 clamp(10px,1.2vw,14px)}
+.price-row .price{margin:0}
+.price-row .pass-note{display:flex;align-items:center;align-self:stretch;padding-top:0;padding-bottom:0}
+.pass-note{display:inline-block;flex:none;align-self:center;position:relative;z-index:2;padding:6px 10px;border:1px solid rgba(154,130,230,.55);border-radius:8px;background:rgba(121,93,212,.12);color:#B4A2F0;font-family:"Bungee",sans-serif;font-size:10px;letter-spacing:.06em;line-height:1.35;text-transform:uppercase;white-space:nowrap}
+@media (max-width:700px){.pass-note{font-size:10px;padding:5px 8px;background:rgba(37,29,62,.88)}}
 </style>
 </head>
 <body>
@@ -714,7 +721,7 @@ button,input,select,textarea{font-family:inherit}
       <article class="pass reveal" data-pass="s">
         <img class="pass-char pc-box" src="assets/float/boxkid-flip.webp" width="440" height="669" data-prof=".509,.502,.439,.325,.327,.248,.2,.2,.209,.095,0,.002,.064,.064,.061,.061,.089,.168,.514,.532" alt="" aria-hidden="true" loading="lazy" decoding="async" data-s=".035" style="--d:.25s">
         <div class="pass-top"><div class="ln-ico"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 26l28-12 28 12-28 12z"/><path d="M16 31v11c0 4 7 8 16 8s16-4 16-8V31"/><path d="M58 27v14"/></svg></div><div><h3>Student Pass</h3><p class="rate" data-r="name">Super Early Bird Rate</p></div></div>
-        <p class="price" data-r="price">₱2,490</p>
+        <div class="price-row"><p class="price" data-r="price">₱2,490</p><span class="pass-note">Student ID required<br>upon entry</span></div>
         <ul class="checks"><li><i><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12.5l4 4 8-9"/></svg></i><span>Rate good until: <b data-r="until">Dec. 23, 2026</b> <span class="days-left" data-r="days" hidden>6 Days to go!</span></span></li><li><i><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12.5l4 4 8-9"/></svg></i><span data-r="next"><span data-r="nname">Early Bird Rate</span> of <b data-r="nprice">₱2,890</b> from <span data-r="nfrom">Dec. 24, 2026</span> onwards.</span></li></ul>
       </article>
     </div>
@@ -886,7 +893,7 @@ button,input,select,textarea{font-family:inherit}
       for(var k=0;k<3;k++){
         var R=c.getBoundingClientRect(), W=R.width, H=R.height, pr=parseFloat(getComputedStyle(c).paddingRight);
         if(tall){
-          var T=[rr(h3,R)]; if(rate) T.push(rr(rate,R));
+          var T=[rr(h3,R)]; if(rate) T.push(rr(rate,R)); var pn=c.querySelector('.pass-note'); if(pn){var pb=pn.getBoundingClientRect(); T.push({l:pb.left-R.left,r:pb.right-R.left,t:pb.top-R.top,b:pb.bottom-R.top});}
           if(desk){[].forEach.call(ul.querySelectorAll('li'),function(li,ix){if(li.hidden)return;var q=rr(li,R);T.push({l:q.l,r:ix===0?q.r:Math.min(q.r,W*0.66),t:q.t,b:q.b});});}
           var lfAt=function(y0,y1,h,topY){var a=Math.max(0,Math.floor((y0-topY)/h*20)),b=Math.min(19,Math.floor((y1-topY)/h*20)),mn=1;for(var i=a;i<=b;i++)mn=Math.min(mn,PROF[i]);return mn;};
           var best=null;
