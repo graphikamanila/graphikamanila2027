@@ -1,5 +1,10 @@
 name: Publish to 2027.graphikamanila.com
 
+# Uploads the site through the cPanel API over HTTPS (this host has FTP turned off).
+# Needs one repository secret: CPANEL_TOKEN (cPanel > Security > Manage API Tokens).
+# A normal push uploads only the files that changed under site/.
+# "Run workflow" (manual) uploads the whole site as a zip and extracts it.
+
 on:
   push:
     branches: [main]
@@ -14,20 +19,70 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     env:
-      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+      CPANEL_TOKEN: ${{ secrets.CPANEL_TOKEN }}
+      API: https://graphikamanila.com:2083
+      CPUSER: graphika
+      ROOT: /home/graphika/public_html/2027.graphikamanila.com
+      BEFORE: ${{ github.event.before }}
+      EVENT: ${{ github.event_name }}
     steps:
       - uses: actions/checkout@v4
-      - name: Skip if FTP secrets are not set yet
-        if: env.FTP_PASSWORD == ''
-        run: echo "::warning::FTP_PASSWORD secret is not set, so nothing was published."
-      - name: Upload changed files over FTPS
-        if: env.FTP_PASSWORD != ''
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
-          server: ftp.graphikamanila.com
-          username: deploy2027@graphikamanila.com
-          password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ftps
-          security: loose
-          local-dir: ./site/
-          server-dir: ./
+          fetch-depth: 0
+
+      - name: Skip if the cPanel token is not set yet
+        if: env.CPANEL_TOKEN == ''
+        run: echo "::warning::CPANEL_TOKEN secret is not set, so nothing was published."
+
+      - name: Publish
+        if: env.CPANEL_TOKEN != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          H="Authorization: cpanel ${CPUSER}:${CPANEL_TOKEN}"
+
+          uapi_upload() { # $1 local file, $2 remote dir
+            out=$(curl -sS --fail-with-body -H "$H" -F "dir=$2" -F "overwrite=1" -F "file-1=@$1" "$API/execute/Fileman/upload_files")
+            echo "$out" | jq -e '.status==1 and (.data.succeeded // 1) >= 1' >/dev/null || { echo "Upload failed for $1: $out"; exit 1; }
+          }
+          api2() { # module func then key=value pairs
+            local m=$1 f=$2; shift 2
+            local args=(--data-urlencode "cpanel_jsonapi_module=$m" --data-urlencode "cpanel_jsonapi_func=$f" --data-urlencode "cpanel_jsonapi_apiversion=2")
+            for kv in "$@"; do args+=(--data-urlencode "$kv"); done
+            curl -sS -H "$H" -G "${args[@]}" "$API/json-api/cpanel"
+          }
+          ensure_dir() { # create each level of a path under ROOT, ignoring "already exists"
+            local rel=$1 cur=$ROOT
+            IFS='/' read -ra parts <<< "$rel"
+            for p in "${parts[@]}"; do
+              [ -z "$p" ] && continue
+              api2 Fileman mkdir "path=$cur" "name=$p" >/dev/null || true
+              cur="$cur/$p"
+            done
+          }
+
+          full=0
+          if [ "$EVENT" != "push" ] || [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then full=1; fi
+
+          if [ "$full" = 1 ]; then
+            echo "Full publish"
+            (cd site && zip -qr -X /tmp/site-upload.zip .)
+            uapi_upload /tmp/site-upload.zip "$ROOT"
+            out=$(api2 Fileman fileop op=extract "sourcefiles=$ROOT/site-upload.zip" "destfiles=$ROOT" doubledecode=0)
+            echo "$out" | jq -e '.cpanelresult.data[0].result==1' >/dev/null || { echo "Extract failed: $out"; exit 1; }
+            api2 Fileman fileop op=trash "sourcefiles=$ROOT/site-upload.zip" >/dev/null || true
+          else
+            echo "Publishing changes since $BEFORE"
+            git diff --name-status --no-renames "$BEFORE" "$GITHUB_SHA" -- site/ | while IFS=$'\t' read -r st path; do
+              rel=${path#site/}
+              dir=$(dirname "$rel"); [ "$dir" = "." ] && dir=""
+              case "$st" in
+                D) echo "delete $rel"; api2 Fileman fileop op=trash "sourcefiles=$ROOT/$rel" >/dev/null || true ;;
+                *) echo "upload $rel"; [ -n "$dir" ] && ensure_dir "$dir"; uapi_upload "$path" "$ROOT${dir:+/$dir}" ;;
+              esac
+            done
+          fi
+
+          code=$(curl -s -o /dev/null -w '%{http_code}' https://2027.graphikamanila.com/)
+          echo "Live site responded with HTTP $code"
+          [ "$code" = 200 ]
