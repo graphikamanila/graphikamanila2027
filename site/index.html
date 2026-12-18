@@ -127,7 +127,7 @@ h1,h2,h3{margin:0;font-weight:900;letter-spacing:-.04em;line-height:1.05}
 .card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .8s cubic-bezier(.2,.7,.2,1)}
 .card:not(.card-spot):hover img{transform:scale(1.05)}
 .card .mosaic{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:0;background:var(--dark)}
-.card .mosaic img{position:static;inset:auto;width:100%;height:100%;object-fit:cover;min-width:0;min-height:0}
+.card .mosaic :is(img,video){position:static;inset:auto;width:100%;height:100%;object-fit:cover;min-width:0;min-height:0}
 .card .mosaic .ph{display:block;min-width:0;min-height:0;overflow:hidden;isolation:isolate;background:var(--dark);transition:background-color .5s}
 .card .mosaic .ph img{mix-blend-mode:screen;filter:grayscale(1) contrast(1.15);transition:filter .5s}
 .card-mosaic:hover .mosaic .ph,.card-mosaic:focus-within .mosaic .ph{background:#000}
@@ -142,12 +142,12 @@ h1,h2,h3{margin:0;font-weight:900;letter-spacing:-.04em;line-height:1.05}
 .card .num{display:inline-block;margin-bottom:14px;font-size:14px;font-weight:700;letter-spacing:.12em;color:var(--yellow)}
 .card .who{display:table;margin:0;padding:.3em 12px .32em;background:var(--dark);color:#fff;font-size:clamp(11px,.85vw,13px);font-weight:600;letter-spacing:.04em}
 .card-spot .mosaic{isolation:isolate;background:#000;transition:transform .7s cubic-bezier(.2,.7,.2,1),background-color .5s}
-.card-spot .mosaic img{mix-blend-mode:screen;transition:filter .5s}
+.card-spot .mosaic :is(img,video){mix-blend-mode:screen;transition:filter .5s}
 .card-spot.hot .mosaic{transform:scale(1.07);background:var(--dark)}
-.card-spot.hot .mosaic img{transform:none;filter:grayscale(1) contrast(1.15)}
+.card-spot.hot .mosaic :is(img,video){transform:none;filter:grayscale(1) contrast(1.15)}
 .card-spot .mosaic{display:block;overflow:hidden}
-.card-spot .mosaic img{position:absolute;width:50%;height:50%;object-fit:cover;inset:auto}
-.card-spot .mosaic img:nth-child(1){left:0;top:0}.card-spot .mosaic img:nth-child(2){left:50%;top:0}.card-spot .mosaic img:nth-child(3){left:0;top:50%}.card-spot .mosaic img:nth-child(4){left:50%;top:50%}
+.card-spot .mosaic :is(img,video){position:absolute;width:50%;height:50%;object-fit:cover;inset:auto}
+.card-spot .mosaic :is(img,video):nth-child(1){left:0;top:0}.card-spot .mosaic :is(img,video):nth-child(2){left:50%;top:0}.card-spot .mosaic :is(img,video):nth-child(3){left:0;top:50%}.card-spot .mosaic :is(img,video):nth-child(4){left:50%;top:50%}
 @media (prefers-reduced-motion:reduce){.card-spot .mosaic{transition:none}.card-spot.hot .mosaic{transform:none}}
 .card.card-spot::after{background:linear-gradient(180deg,rgba(37,29,62,0) 55%,rgba(37,29,62,.3) 75%,rgba(37,29,62,.62) 100%)}
 .card-spot .spot-photo{position:absolute;-webkit-transform:translateZ(0);will-change:transform;left:25%;top:calc(25% - var(--lift,0px));width:50%;height:50%;z-index:1;overflow:hidden;isolation:isolate;border-radius:50%;background:var(--dark);box-shadow:0 0 28px 6px rgba(15,8,35,.55);transition:transform .45s cubic-bezier(.2,.7,.2,1),background-color .5s}
@@ -477,7 +477,7 @@ button,input,select,textarea{font-family:inherit}
 .faq .qa,.faq .faq-col .qa:first-child{border-color:rgba(255,255,255,.22)}
 
 /* side events spot card */
-.card-side .mosaic img,.card-side.hot .mosaic img{position:absolute;left:0!important;top:0!important;width:100%!important;height:100%!important;mix-blend-mode:normal;filter:none}
+.card-side .mosaic :is(img,video),.card-side.hot .mosaic :is(img,video){position:absolute;left:0!important;top:0!important;width:100%!important;height:100%!important;mix-blend-mode:normal;filter:none}
 .card-side .spot-photo img{mix-blend-mode:normal;filter:none}
 
 /* tickets main yellow button */
@@ -528,6 +528,14 @@ button,input,select,textarea{font-family:inherit}
 
 /* price gradient spans just the number on both cards */
 .pass .price{width:max-content;max-width:100%}
+
+/* perf: touch devices (iPhone) */
+.mosaic video{display:block;background:#000}
+@media (hover:none) and (pointer:coarse){
+  .card-spot .mosaic{isolation:auto}
+  .card-spot .mosaic :is(img,video){mix-blend-mode:normal;transition:none}
+  .hero-poster,.hero-stage,.hero-logo,.fl,.pass-char,.inc-char,.tickets .bg{will-change:auto}
+}
 </style>
 </head>
 <body>
@@ -570,8 +578,8 @@ button,input,select,textarea{font-family:inherit}
     <li class="card card-spot">
       <div class="mosaic">
         <img src="assets/speakers/ash-thorp/ash-thorp-car.jpg" width="600" height="600" alt="Work by Ash Thorp: silver supercar in shadow" loading="lazy">
-        <img src="assets/speakers/ash-thorp/ash-thorp-batman-1.gif" width="300" height="300" alt="Work by Ash Thorp: The Batman Batmobile reveal" loading="lazy">
-        <img src="assets/speakers/ash-thorp/ash-thorp-infinitewarfare-2.gif" width="300" height="300" alt="Work by Ash Thorp: Call of Duty: Infinite Warfare interface animation" loading="lazy">
+        <video class="gv" data-src="assets/speakers/ash-thorp/ash-thorp-batman-1.mp4" poster="assets/speakers/ash-thorp/ash-thorp-batman-1-poster.jpg" width="300" height="300" muted loop playsinline preload="none" disablepictureinpicture aria-label="Work by Ash Thorp: The Batman Batmobile reveal"></video>
+        <video class="gv" data-src="assets/speakers/ash-thorp/ash-thorp-infinitewarfare-2.mp4" poster="assets/speakers/ash-thorp/ash-thorp-infinitewarfare-2-poster.jpg" width="300" height="300" muted loop playsinline preload="none" disablepictureinpicture aria-label="Work by Ash Thorp: Call of Duty: Infinite Warfare interface animation"></video>
         <img src="assets/speakers/ash-thorp/ash-thorp-antman.jpg" width="600" height="600" alt="Work by Ash Thorp: Ant-Man and the Wasp: Quantumania key art" loading="lazy">
       </div>
       <span class="spot-photo"><img src="assets/speakers/ash-thorp/ash-thorp-photo.jpg" width="600" height="600" alt="Portrait of Ash Thorp" loading="lazy"></span><span class="spot-tris" aria-hidden="true"><i class="tt"><svg viewBox="0 0 24 24"><path d="M12 0c.6 6.2 5.8 11.4 12 12-6.2.6-11.4 5.8-12 12-.6-6.2-5.8-11.4-12-12C6.2 11.4 11.4 6.2 12 0z"/></svg></i><i class="tb"><svg viewBox="0 0 24 24"><path d="M12 0c.6 6.2 5.8 11.4 12 12-6.2.6-11.4 5.8-12 12-.6-6.2-5.8-11.4-12-12C6.2 11.4 11.4 6.2 12 0z"/></svg></i><i class="tl"><svg viewBox="0 0 24 24"><path d="M12 0c.6 6.2 5.8 11.4 12 12-6.2.6-11.4 5.8-12 12-.6-6.2-5.8-11.4-12-12C6.2 11.4 11.4 6.2 12 0z"/></svg></i><i class="tr"><svg viewBox="0 0 24 24"><path d="M12 0c.6 6.2 5.8 11.4 12 12-6.2.6-11.4 5.8-12 12-.6-6.2-5.8-11.4-12-12C6.2 11.4 11.4 6.2 12 0z"/></svg></i></span>
@@ -600,8 +608,8 @@ button,input,select,textarea{font-family:inherit}
     <li class="card card-spot">
       <div class="mosaic">
         <img src="assets/speakers/foreal/foreal-phone.jpg" width="600" height="600" alt="Work by Foreal: folding phone between apple slices, 3D render" loading="lazy">
-        <img src="assets/speakers/foreal/foreal-donut.gif" width="300" height="300" alt="Work by Foreal: giant sprinkled donut in a school hallway, 3D animation" loading="lazy">
-        <img src="assets/speakers/foreal/foreal-watch.gif" width="300" height="300" alt="Work by Foreal: heart-patterned watches, 3D animation" loading="lazy">
+        <video class="gv" data-src="assets/speakers/foreal/foreal-donut.mp4" poster="assets/speakers/foreal/foreal-donut-poster.jpg" width="300" height="300" muted loop playsinline preload="none" disablepictureinpicture aria-label="Work by Foreal: giant sprinkled donut in a school hallway, 3D animation"></video>
+        <video class="gv" data-src="assets/speakers/foreal/foreal-watch.mp4" poster="assets/speakers/foreal/foreal-watch-poster.jpg" width="300" height="300" muted loop playsinline preload="none" disablepictureinpicture aria-label="Work by Foreal: heart-patterned watches, 3D animation"></video>
         <img src="assets/speakers/foreal/foreal-ikea.jpg" width="600" height="600" alt="Work by Foreal: IKEA electric delivery truck, 3D render" loading="lazy">
       </div>
       <span class="spot-photo"><img src="assets/speakers/foreal/foreal-photo.jpg" width="600" height="600" alt="Portrait of Foreal" loading="lazy"></span><span class="spot-tris" aria-hidden="true"><i class="tt"><svg viewBox="0 0 24 24"><path d="M12 0c.6 6.2 5.8 11.4 12 12-6.2.6-11.4 5.8-12 12-.6-6.2-5.8-11.4-12-12C6.2 11.4 11.4 6.2 12 0z"/></svg></i><i class="tb"><svg viewBox="0 0 24 24"><path d="M12 0c.6 6.2 5.8 11.4 12 12-6.2.6-11.4 5.8-12 12-.6-6.2-5.8-11.4-12-12C6.2 11.4 11.4 6.2 12 0z"/></svg></i><i class="tl"><svg viewBox="0 0 24 24"><path d="M12 0c.6 6.2 5.8 11.4 12 12-6.2.6-11.4 5.8-12 12-.6-6.2-5.8-11.4-12-12C6.2 11.4 11.4 6.2 12 0z"/></svg></i><i class="tr"><svg viewBox="0 0 24 24"><path d="M12 0c.6 6.2 5.8 11.4 12 12-6.2.6-11.4 5.8-12 12-.6-6.2-5.8-11.4-12-12C6.2 11.4 11.4 6.2 12 0z"/></svg></i></span>
@@ -620,8 +628,8 @@ button,input,select,textarea{font-family:inherit}
     <li class="card card-spot">
       <div class="mosaic">
         <img src="assets/speakers/gigil/gigil-bg-1.jpg" width="600" height="600" alt="Work by gigil" loading="lazy">
-        <img src="assets/speakers/gigil/gigil-bg-2.gif" width="360" height="360" alt="Work by gigil" loading="lazy">
-        <img src="assets/speakers/gigil/gigil-bg-3.gif?v=2" width="360" height="360" alt="Work by gigil" loading="lazy">
+        <video class="gv" data-src="assets/speakers/gigil/gigil-bg-2.mp4" poster="assets/speakers/gigil/gigil-bg-2-poster.jpg" width="360" height="360" muted loop playsinline preload="none" disablepictureinpicture aria-label="Work by gigil"></video>
+        <video class="gv" data-src="assets/speakers/gigil/gigil-bg-3.mp4" poster="assets/speakers/gigil/gigil-bg-3-poster.jpg" width="360" height="360" muted loop playsinline preload="none" disablepictureinpicture aria-label="Work by gigil"></video>
         <img src="assets/speakers/gigil/gigil-bg-4.jpg" width="600" height="600" alt="Work by gigil" loading="lazy">
       </div>
       <span class="spot-photo"><img src="assets/speakers/gigil/gigil-photo.jpg" width="600" height="600" alt="Logo of GIGIL" loading="lazy"></span><span class="spot-tris" aria-hidden="true"><i class="tt"><svg viewBox="0 0 24 24"><path d="M12 0c.6 6.2 5.8 11.4 12 12-6.2.6-11.4 5.8-12 12-.6-6.2-5.8-11.4-12-12C6.2 11.4 11.4 6.2 12 0z"/></svg></i><i class="tb"><svg viewBox="0 0 24 24"><path d="M12 0c.6 6.2 5.8 11.4 12 12-6.2.6-11.4 5.8-12 12-.6-6.2-5.8-11.4-12-12C6.2 11.4 11.4 6.2 12 0z"/></svg></i><i class="tl"><svg viewBox="0 0 24 24"><path d="M12 0c.6 6.2 5.8 11.4 12 12-6.2.6-11.4 5.8-12 12-.6-6.2-5.8-11.4-12-12C6.2 11.4 11.4 6.2 12 0z"/></svg></i><i class="tr"><svg viewBox="0 0 24 24"><path d="M12 0c.6 6.2 5.8 11.4 12 12-6.2.6-11.4 5.8-12 12-.6-6.2-5.8-11.4-12-12C6.2 11.4 11.4 6.2 12 0z"/></svg></i></span>
@@ -640,8 +648,8 @@ button,input,select,textarea{font-family:inherit}
     <li class="card card-spot">
       <div class="mosaic">
         <img src="assets/speakers/kapwa/kapwa-bg-4.jpg" width="600" height="600" alt="Work by kapwa" loading="lazy">
-        <img src="assets/speakers/kapwa/kapwa-bg-1.gif" width="600" height="600" alt="Work by kapwa" loading="lazy">
-        <img src="assets/speakers/kapwa/kapwa-bg-2.gif" width="600" height="600" alt="Work by kapwa" loading="lazy">
+        <video class="gv" data-src="assets/speakers/kapwa/kapwa-bg-1.mp4" poster="assets/speakers/kapwa/kapwa-bg-1-poster.jpg" width="600" height="600" muted loop playsinline preload="none" disablepictureinpicture aria-label="Work by kapwa"></video>
+        <video class="gv" data-src="assets/speakers/kapwa/kapwa-bg-2.mp4" poster="assets/speakers/kapwa/kapwa-bg-2-poster.jpg" width="600" height="600" muted loop playsinline preload="none" disablepictureinpicture aria-label="Work by kapwa"></video>
         <img src="assets/speakers/kapwa/kapwa-bg-3.jpg" width="600" height="600" alt="Work by kapwa" loading="lazy">
       </div>
       <span class="spot-photo"><img src="assets/speakers/kapwa/kapwa-photo.jpg" width="600" height="600" alt="Logo of Kapwa" loading="lazy"></span><span class="spot-tris" aria-hidden="true"><i class="tt"><svg viewBox="0 0 24 24"><path d="M12 0c.6 6.2 5.8 11.4 12 12-6.2.6-11.4 5.8-12 12-.6-6.2-5.8-11.4-12-12C6.2 11.4 11.4 6.2 12 0z"/></svg></i><i class="tb"><svg viewBox="0 0 24 24"><path d="M12 0c.6 6.2 5.8 11.4 12 12-6.2.6-11.4 5.8-12 12-.6-6.2-5.8-11.4-12-12C6.2 11.4 11.4 6.2 12 0z"/></svg></i><i class="tl"><svg viewBox="0 0 24 24"><path d="M12 0c.6 6.2 5.8 11.4 12 12-6.2.6-11.4 5.8-12 12-.6-6.2-5.8-11.4-12-12C6.2 11.4 11.4 6.2 12 0z"/></svg></i><i class="tr"><svg viewBox="0 0 24 24"><path d="M12 0c.6 6.2 5.8 11.4 12 12-6.2.6-11.4 5.8-12 12-.6-6.2-5.8-11.4-12-12C6.2 11.4 11.4 6.2 12 0z"/></svg></i></span>
@@ -650,8 +658,8 @@ button,input,select,textarea{font-family:inherit}
     <li class="card card-spot">
       <div class="mosaic">
         <img src="assets/speakers/kiel-dm/kiel-dm-bg-2.jpg" width="600" height="600" alt="Work by kiel-dm" loading="lazy">
-        <img src="assets/speakers/kiel-dm/works/kiel-dm-work-01.gif" width="600" height="600" alt="Work by kiel-dm" loading="lazy">
-        <img src="assets/speakers/kiel-dm/works/kiel-dm-work-06.gif" width="600" height="600" alt="Work by kiel-dm" loading="lazy">
+        <video class="gv" data-src="assets/speakers/kiel-dm/works/kiel-dm-work-01.mp4" poster="assets/speakers/kiel-dm/works/kiel-dm-work-01-poster.jpg" width="600" height="600" muted loop playsinline preload="none" disablepictureinpicture aria-label="Work by kiel-dm"></video>
+        <video class="gv" data-src="assets/speakers/kiel-dm/works/kiel-dm-work-06.mp4" poster="assets/speakers/kiel-dm/works/kiel-dm-work-06-poster.jpg" width="600" height="600" muted loop playsinline preload="none" disablepictureinpicture aria-label="Work by kiel-dm"></video>
         <img src="assets/speakers/kiel-dm/kiel-dm-bg-3.jpg" width="600" height="600" alt="Work by kiel-dm" loading="lazy">
       </div>
       <span class="spot-photo"><img src="assets/speakers/kiel-dm/kiel-dm-photo.jpg" width="600" height="600" alt="Portrait of Kiel D.M." loading="lazy"></span><span class="spot-tris" aria-hidden="true"><i class="tt"><svg viewBox="0 0 24 24"><path d="M12 0c.6 6.2 5.8 11.4 12 12-6.2.6-11.4 5.8-12 12-.6-6.2-5.8-11.4-12-12C6.2 11.4 11.4 6.2 12 0z"/></svg></i><i class="tb"><svg viewBox="0 0 24 24"><path d="M12 0c.6 6.2 5.8 11.4 12 12-6.2.6-11.4 5.8-12 12-.6-6.2-5.8-11.4-12-12C6.2 11.4 11.4 6.2 12 0z"/></svg></i><i class="tl"><svg viewBox="0 0 24 24"><path d="M12 0c.6 6.2 5.8 11.4 12 12-6.2.6-11.4 5.8-12 12-.6-6.2-5.8-11.4-12-12C6.2 11.4 11.4 6.2 12 0z"/></svg></i><i class="tr"><svg viewBox="0 0 24 24"><path d="M12 0c.6 6.2 5.8 11.4 12 12-6.2.6-11.4 5.8-12 12-.6-6.2-5.8-11.4-12-12C6.2 11.4 11.4 6.2 12 0z"/></svg></i></span>
@@ -820,6 +828,10 @@ button,input,select,textarea{font-family:inherit}
   <div class="bottom"><span>Art by: <a href="https://leimelendres.com/" target="_blank" rel="noopener"><b>Lei Melendres</b></a></span><span>© 2026–2027 <b>Graphika</b></span></div>
 </footer>
 
+<script id="perf-js">
+window.GKNP=matchMedia('(hover:none) and (pointer:coarse)').matches;
+window.GKonW=function(f){var w=innerWidth;addEventListener('resize',function(){if(innerWidth!==w){w=innerWidth;f();}});};
+</script>
 <script>
 (function(){
   var nav=document.querySelector('.navbar'),btn=document.querySelector('.menu-toggle');
@@ -829,7 +841,7 @@ button,input,select,textarea{font-family:inherit}
   window.addEventListener('scroll',onS,{passive:true});onS();
   var hero=document.querySelector('.hero'),tick=false,rm=window.matchMedia('(prefers-reduced-motion: reduce)');
   var par=function(){tick=false;if(rm.matches){hero.style.removeProperty('--py');hero.style.removeProperty('--pp');return;}var h=hero.offsetHeight,y=Math.min(Math.max(window.scrollY,0),h);hero.style.setProperty('--py',y+'px');hero.style.setProperty('--pp',(y/h).toFixed(4));};
-  window.addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(par);}},{passive:true});window.addEventListener('resize',par);par();
+  if(!GKNP){window.addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(par);}},{passive:true});GKonW(par);par();}
   var nl=document.getElementById('nav-links'),pill=document.createElement('span');pill.className='nav-pill';pill.setAttribute('aria-hidden','true');nl.insertBefore(pill,nl.firstChild);
   var cur=null,moveTo=function(a){if(cur)cur.classList.remove('on');cur=a;if(!a){pill.style.opacity='0';return;}a.classList.add('on');var first=pill.style.opacity!=='1';if(first){pill.style.transition='none';}pill.style.width=a.offsetWidth+'px';pill.style.height=a.offsetHeight+'px';pill.style.transform='translate('+a.offsetLeft+'px,'+a.offsetTop+'px)';if(first){pill.offsetWidth;pill.style.transition='';}pill.style.opacity='1';};
   nl.querySelectorAll('a').forEach(function(a){a.addEventListener('mouseenter',function(){moveTo(a);});a.addEventListener('focus',function(){moveTo(a);});a.addEventListener('blur',function(){moveTo(null);});});
@@ -837,14 +849,14 @@ button,input,select,textarea{font-family:inherit}
   document.querySelectorAll('.days-left[data-deadline]').forEach(function(el){var d=new Date(el.getAttribute('data-deadline'));if(isNaN(d))return;var mnl=function(x){return new Date(x.getTime()+8*3600000).toISOString().slice(0,10);},today=mnl(new Date()),end=mnl(d);if(new Date()>d){el.hidden=true;return;}var n=Math.round((Date.parse(end)-Date.parse(today))/86400000);el.textContent=n<=0?'Ends Today!':n+(n===1?' Day':' Days')+' to go!';});
   var tk=document.querySelector('.tickets'),tkS=tk.querySelector('.spks')||tk,tkT=false;
   var tkP=function(){tkT=false;if(rm.matches)return;var r=tk.getBoundingClientRect();if(r.bottom<-200||r.top>innerHeight+200)return;tkS.style.setProperty('--tp',(-(r.top+r.height/2-innerHeight/2)).toFixed(1)+'px');};
-  window.addEventListener('scroll',function(){if(!tkT){tkT=true;requestAnimationFrame(tkP);}},{passive:true});window.addEventListener('resize',tkP);tkP();
+  if(!GKNP){window.addEventListener('scroll',function(){if(!tkT){tkT=true;requestAnimationFrame(tkP);}},{passive:true});GKonW(tkP);tkP();}
   var bodies=[].slice.call(document.querySelectorAll('.cards .card:not(.card-spot) .body'));
   var fit=function(){[].slice.call(document.querySelectorAll('.cards .card .body')).forEach(function(b){var cs=getComputedStyle(b),av=b.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);[].slice.call(b.querySelectorAll('p,.who')).forEach(function(el){el.style.fontSize='';el.style.whiteSpace='nowrap';var fs=parseFloat(getComputedStyle(el).fontSize),min=el.tagName==='P'?11:10;while(el.offsetWidth>av&&fs>min){fs-=.5;el.style.fontSize=fs+'px';}if(el.offsetWidth>av){el.style.whiteSpace='normal';}});});var ps=[].slice.call(document.querySelectorAll('.cards .card .body p')),mn=Infinity;ps.forEach(function(el){mn=Math.min(mn,parseFloat(getComputedStyle(el).fontSize));});ps.forEach(function(el){el.style.fontSize=mn+'px';});};
   var lvl=function(){fit();bodies.forEach(function(b){b.style.minHeight='';});var m=0;bodies.forEach(function(b){m=Math.max(m,b.offsetHeight);});bodies.forEach(function(b){b.style.minHeight=m+'px';});var sb=[].slice.call(document.querySelectorAll('.card-spot .body'));sb.forEach(function(b){b.style.minHeight='';});var sm=0;sb.forEach(function(b){sm=Math.max(sm,b.offsetHeight);});sb.forEach(function(b){b.style.minHeight=sm+'px';});};
-  window.addEventListener('resize',lvl);if(document.fonts&&document.fonts.ready){document.fonts.ready.then(lvl);}lvl();
+  GKonW(lvl);if(document.fonts&&document.fonts.ready){document.fonts.ready.then(lvl);}lvl();
   var spots=[].slice.call(document.querySelectorAll('.card-spot'));
   var lift=function(){spots.forEach(function(c){c.style.setProperty('--lift','0px');var ph=c.querySelector('.spot-photo'),a=c.querySelector('h3 a');if(!ph||!a)return;var gap=a.getBoundingClientRect().top-ph.getBoundingClientRect().bottom;if(gap<3)c.style.setProperty('--lift',Math.ceil(3-gap)+'px');});};
-  window.addEventListener('resize',lift);if(document.fonts&&document.fonts.ready){document.fonts.ready.then(lift);}lift();
+  GKonW(lift);if(document.fonts&&document.fonts.ready){document.fonts.ready.then(lift);}lift();
   var els=document.querySelectorAll('.reveal');
   if(!('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('in')});return;}
   var io=new IntersectionObserver(function(en){en.forEach(function(x){if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target);}});},{rootMargin:'0px 0px -8% 0px'});
@@ -884,8 +896,8 @@ button,input,select,textarea{font-family:inherit}
     if(r.bottom<-200||r.top>window.innerHeight+200) return;
     els.forEach(function(el){el.style.setProperty('--ty',(off*parseFloat(el.dataset.s)).toFixed(1)+'px');});
   };
-  window.addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(run);}},{passive:true});
-  window.addEventListener('resize',run); run();
+  if(!GKNP){window.addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(run);}},{passive:true});
+  GKonW(run); run();}
 })();
 </script>
 <script id="pass-char-js">
@@ -895,7 +907,7 @@ button,input,select,textarea{font-family:inherit}
   if('IntersectionObserver' in window){new IntersectionObserver(function(es,o){es.forEach(function(e){if(e.isIntersecting){g.classList.add('in');o.disconnect();}});},{threshold:.3}).observe(g);} else g.classList.add('in');
   var run=function(){tick=false; if(rm.matches) return; var r=g.getBoundingClientRect(); if(r.bottom<-200||r.top>innerHeight+200) return;
     var off=(r.top+r.height/2)-innerHeight/2; els.forEach(function(el){el.style.setProperty('--ty',(off*parseFloat(el.dataset.s)).toFixed(1)+'px');});};
-  addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(run);}},{passive:true}); addEventListener('resize',run); run();
+  if(!GKNP){addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(run);}},{passive:true}); GKonW(run); run();}
 
   var rr=function(el,R){var rg=document.createRange();rg.selectNodeContents(el);var r=rg.getBoundingClientRect();return {l:r.left-R.left,r:r.right-R.left,t:r.top-R.top,b:r.bottom-R.top};};
   var fit=function(){
@@ -935,7 +947,7 @@ button,input,select,textarea{font-family:inherit}
   };
   if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fit);
   g.querySelectorAll('.pass-char').forEach(function(im){ if(!im.complete) im.addEventListener('load',fit); });
-  addEventListener('resize',fit); fit();
+  GKonW(fit); fit();
 })();
 </script>
 <script id="inc-char-js">
@@ -945,7 +957,7 @@ button,input,select,textarea{font-family:inherit}
   if('IntersectionObserver' in window){new IntersectionObserver(function(es,o){es.forEach(function(e){if(e.isIntersecting){g.classList.add('in');o.disconnect();}});},{threshold:.2}).observe(g);} else g.classList.add('in');
   var run=function(){tick=false; if(rm.matches) return; var r=g.getBoundingClientRect(); if(r.bottom<-200||r.top>innerHeight+200) return;
     var off=(r.top+r.height/2)-innerHeight/2; els.forEach(function(el){el.style.setProperty('--ty',(off*parseFloat(el.dataset.s)).toFixed(1)+'px');});};
-  addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(run);}},{passive:true}); addEventListener('resize',run); run();
+  if(!GKNP){addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(run);}},{passive:true}); GKonW(run); run();}
 })();
 </script>
 <script id="preload-js">
@@ -1004,6 +1016,15 @@ button,input,select,textarea{font-family:inherit}
   }
   apply();
   var last=mnl();setInterval(function(){var d=mnl();if(d!==last){last=d;apply()}},60000);
+})();
+</script>
+<script id="gv-js">
+(function(){var vs=[].slice.call(document.querySelectorAll('video.gv'));if(!vs.length)return;
+var go=function(v,on){if(on){if(!v.src){v.src=v.dataset.src;v.preload='auto';}var p=v.play();if(p&&p.catch)p.catch(function(){});}else if(!v.paused)v.pause();};
+if(!('IntersectionObserver' in window)){vs.forEach(function(v){go(v,true);});return;}
+var io=new IntersectionObserver(function(es){es.forEach(function(e){go(e.target,e.isIntersecting);});},{rootMargin:'200px 0px'});
+vs.forEach(function(v){io.observe(v);});
+document.addEventListener('visibilitychange',function(){if(document.hidden)vs.forEach(function(v){v.pause();});});
 })();
 </script>
 </body>
