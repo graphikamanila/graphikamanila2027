@@ -150,9 +150,9 @@ page = f'''<!DOCTYPE html>
   <div class="inner">
     <p class="kicker" style="color:var(--yellow)">Since 2006</p>
     <h1>About Graphika</h1>
-    <p class="ab-lead">Over the past two decades, Graphika has acted as an arena for unparalleled talent and boundless creativity, uniting the most visionary minds from Asia and beyond.</p>
-    <p class="ab-body">On our stage, we see the leaps and bounds that creativity is making in the fields of design, animation, illustration, and beyond. We’re honored to showcase incredible work that excites, inspires, and challenges year after year.</p>
-    <p class="ab-body">Graphika has emerged as the must-see event among design professionals and students and has attracted over 50,000 attendees throughout its existence.</p>
+    <p class="ab-lead">For over two decades, Graphika has brought together creative talents and visionary minds from Asia and around the world.</p>
+    <p class="ab-body">Every year, our stage celebrates the latest ideas and innovations in design, animation, illustration, and more. We’re proud to showcase work that inspires, excites, and pushes creative boundaries.</p>
+    <p class="ab-body">Today, Graphika is a must-attend event for design professionals and students, having welcomed over 50,000 attendees throughout its history.</p>
     <a class="btn btn-purple" href="https://graphika.store">Get tickets {CHEV}</a>
   </div>
   <div class="ab-dots" aria-label="Photo">{"".join(f'<button type="button" aria-label="Photo {i+1}"{" class=\"on\"" if i==0 else ""}></button>' for i in range(len(PHOTOS)))}</div>
