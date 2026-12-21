@@ -252,7 +252,7 @@ def page(i):
 <section class="sp-event">
   <p class="kicker">2027 Event</p>
   <h2>March 20 &amp; 21, 2027</h2>
-  <p>1PM to 8PM · SMX Convention Center, Mall of Asia Complex, Pasay</p>
+  <p>1PM to 7PM · SMX Convention Center, Mall of Asia Complex, Pasay</p>
   <a class="btn btn-purple" href="https://graphika.store">Buy tickets {CHEV}</a>
 </section>
 <section class="sp-others">
