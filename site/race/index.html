@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Raffle derby</title>
 <meta name="robots" content="noindex">
-<meta name="claude:search" content="A horse race raffle game and random name picker. Type or paste 2 to 45 entrants, set race length, then watch named horses with jockeys gallop until one champion charges from behind to win. Bright illustrated racecourse with large Shoe Game Manila logos pressed into the dirt track, a countdown clock, music, sounds and confetti. Also: raffle draw, prize draw, giveaway wheel alternative, horse race timer.">
+<meta name="claude:search" content="A horse race raffle game and random name picker. Type or paste 2 to 45 entrants, set race length, then watch named horses with jockeys gallop until one champion charges from behind to win. Bright illustrated racecourse with large Shoe Game Manila logos pressed into the dirt track, a prize picker with pictures, a countdown clock, music, sounds and confetti. Also: raffle draw, prize draw, giveaway wheel alternative, horse race timer.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow+Semi+Condensed:wght@500;600;700;800&display=swap">
 <style>
 /* Race day in full sun: turf green panel, terracotta dirt, white rail, rosette red accent. One palette in both themes. */
@@ -68,14 +68,19 @@ button:hover{filter:brightness(1.12)}button:disabled{opacity:.5;cursor:default;f
 #result{position:absolute;inset:0;display:grid;place-items:center;padding:16px;overflow:auto;background:#08341f99}
 .card{background:var(--paper);color:var(--ink);border-radius:8px;padding:22px clamp(18px,4vw,44px) 24px;width:min(900px,100%);text-align:center;box-shadow:0 10px 0 #0004}
 .card svg{width:150px;display:block;margin:0 auto 6px}
-#who{font-size:clamp(40px,10vw,104px);overflow-wrap:anywhere;margin:2px 0 8px}
+#pimg{display:block;margin:0 auto 12px;width:100%;max-height:clamp(150px,32vh,430px);object-fit:contain}
+.card.prize{background:#fff}
+#wins{font-weight:700;font-size:clamp(22px,4vw,40px);line-height:1.15;color:var(--red)}
+#who{font-size:clamp(36px,min(10vw,10vh),104px);overflow-wrap:anywhere;margin:2px 0 8px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
 .card button:not(.go){background:var(--turf)}
 </style>
   <div id="result" hidden><div class="card" role="dialog" aria-live="polite" aria-labelledby="who">
-    <svg viewBox="0 0 100 118" aria-hidden="true"><path d="M34 60 22 114l15-8 9 11 6-50zM66 60l12 54-15-8-9 11-6-50z" fill="#a51420"/><path id="ros" fill="#d9202e"/><circle cx="50" cy="42" r="26" fill="#fffdf6"/><circle cx="50" cy="42" r="22" fill="none" stroke="#d9202e" stroke-width="1.5"/><text x="50" y="51" text-anchor="middle" font-family="Alfa Slab One,Georgia,serif" font-size="23" fill="#d9202e">1st</text></svg>
+    <img id="pimg" alt="" hidden>
+    <svg id="badge" viewBox="0 0 100 118" aria-hidden="true"><path d="M34 60 22 114l15-8 9 11 6-50zM66 60l12 54-15-8-9 11-6-50z" fill="#a51420"/><path id="ros" fill="#d9202e"/><circle cx="50" cy="42" r="26" fill="#fffdf6"/><circle cx="50" cy="42" r="22" fill="none" stroke="#d9202e" stroke-width="1.5"/><text x="50" y="51" text-anchor="middle" font-family="Alfa Slab One,Georgia,serif" font-size="23" fill="#d9202e">1st</text></svg>
     <div id="wl" style="font-size:22px">Champion</div>
     <h2 id="who"></h2>
+    <div id="wins" hidden></div>
     <div class="acts"><button class="go" id="next">Next race</button><button id="copy1">Copy result</button><button id="back">Back to entries</button></div>
   </div></div>
 </section>
@@ -89,6 +94,15 @@ textarea{height:210px;resize:vertical;line-height:1.4;display:block}
 #saved{margin:0;font-weight:600;font-size:15px}#saved.bad{color:#ffe14a}
 .hint{color:var(--soft);font-size:15px;margin:0;line-height:1.35}
 .chk{display:flex;gap:10px;align-items:center;min-height:44px}.chk input{width:22px;height:22px;accent-color:var(--red);flex:none;margin:0}
+#prizes{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#prizes legend{font-weight:600;padding:0;margin-bottom:4px}
+#prizes label{position:relative;display:flex;flex-direction:column;background:#fff;color:var(--ink);border-radius:6px;padding:6px;text-align:center;font-size:15px;line-height:1.15;cursor:pointer;box-shadow:0 0 0 0 var(--red)}
+#prizes img{width:100%;height:68px;object-fit:contain;display:block;margin-bottom:5px}
+#prizes span{margin:auto 0}
+#prizes input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+#prizes label:has(:checked){box-shadow:0 0 0 4px var(--red)}
+#prizes label:has(:focus-visible){outline:3px solid #ffe07a;outline-offset:5px}
+#prizes .no{grid-column:1/-1;background:var(--line);color:#fff;min-height:40px;padding:8px}
 #start{font-size:23px;padding:13px;min-height:60px;font-weight:700}
 @media(max-width:900px){#start{order:-1}}
 #log{list-style:none;margin:0;padding:0}
@@ -96,7 +110,13 @@ textarea{height:210px;resize:vertical;line-height:1.4;display:block}
 #log span{flex:1;overflow-wrap:anywhere}#log small{display:block;color:var(--soft);font-size:14px}
 </style>
 <section id="panel" aria-label="Raffle setup">
-  <label>Race or prize name<input type="text" id="title" maxlength="50"></label>
+  <label>Race name<input type="text" id="title" maxlength="50"></label>
+  <fieldset id="prizes"><legend>Prize for this race</legend>
+    <label><input type="radio" name="prize" id="p-ebike" value="ebike"><img src="prizes/ebike.webp" alt=""><span>E-bike</span></label>
+    <label><input type="radio" name="prize" id="p-boracay" value="boracay"><img src="prizes/boracay.webp" alt=""><span>Boracay trip</span></label>
+    <label><input type="radio" name="prize" id="p-tv" value="tv"><img src="prizes/tv.webp" alt=""><span>TV</span></label>
+    <label class="no"><input type="radio" name="prize" id="p-none" value="none"><span>No prize picture, show the 1st badge</span></label>
+  </fieldset>
   <div>
     <label for="names">Entries, one per line (2 to 45)</label>
     <textarea id="names" spellcheck="false" aria-describedby="nh"></textarea>
@@ -165,7 +185,8 @@ const mix=l=>l.map(n=>[rnd(),n]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]);
 // An even mix: 23 of one and 22 of the other, in random order.
 const pick45=()=>{const g=22+(rnd()<.5);return mix([...mix(GIRLS).slice(0,g),...mix(BOYS).slice(0,MAX-g)]).join('\n')};
 const isSample=t=>{const l=t.split('\n').map(x=>x.trim()).filter(Boolean);return l.every(n=>POOL.includes(n))};
-const DEF={title:'Raffle derby',names:'',secs:'45',rem:true,music:true,mute:false,log:[]};
+const PRIZE={ebike:['E-bike','Red e-bike with a front basket','364/340'],boracay:['3D/2N Boracay trip','Boarding pass: 3D/2N all expense trip to Boracay, with paid leave','740/307'],tv:['TV','Flat screen TV','384/340']};
+const DEF={title:'Raffle derby',prize:'ebike',names:'',secs:'45',rem:true,music:true,mute:false,log:[]};
 let st={...DEF},undo=null,race=null,mode='idle',ents=[];
 const clamp=(a,b,c)=>Math.max(b,Math.min(c,a)),ord=n=>n+(['th','st','nd','rd'][n%100>10&&n%100<14?0:n%10]||'th');
 
@@ -443,7 +464,7 @@ function start(){
   const cand=f.map((e,i)=>i).filter(i=>f[i].r).map(i=>[Math.random(),i]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]);
   const runs=n<4?[]:cand.slice(0,nb).map((i,k)=>({i,a:from+k*bl-(k?bl*.12:0),b:from+(k+1)*bl}));
   runs.forEach(q=>mot[q.i].run=q);
-  race={f,room,runs,order,secs:+st.secs,T,tot,mot,champ:f.findIndex(e=>e.r==0),t:0,tau:0,cam:0,p:f.map(()=>0),ph:f.map(()=>Math.random()*TAU),say:0,lead:-1,hoof:0,home:false};
+  race={f,room,runs,order,prize:st.prize,secs:+st.secs,T,tot,mot,champ:f.findIndex(e=>e.r==0),t:0,tau:0,cam:0,p:f.map(()=>0),ph:f.map(()=>Math.random()*TAU),say:0,lead:-1,hoof:0,home:false};
   mode='count';ui();size();fanfare();roar(.06);
   [3,2,1].forEach((d,i)=>later(()=>{$('count').textContent=d;tone(520,0,.18,'square',.06)},1300+i*750));$('count').textContent='';
   later(()=>{mode='run';race.mu=newMusic(race.secs);ui();size();bell();roar(.14);say('off');last=performance.now();requestAnimationFrame(frame)},1300+2250);
@@ -485,9 +506,11 @@ function step(dt){
 function finish(){
   const R=race,w=[R.order[0]];mode='done';roar(.05,1.8);
   const lines=w.map(e=>e.name);
-  st.log.unshift({t:st.title.trim()||'Raffle derby',at:Date.now(),w:w.map(e=>e.name),lines,off:st.rem});
+  st.log.unshift({t:st.title.trim()||'Raffle derby',at:Date.now(),w:w.map(e=>e.name),lines,off:st.rem,prize:PRIZE[R.prize]?.[0]||''});
   if(st.rem){st.gone.push(...w.map(e=>e.name));const gone=new Set(w.map(e=>e.no));st.names=ents.filter(e=>!gone.has(e.no)).map(e=>e.name).join('\n');$('names').value=st.names;undo=null}
   $('wl').textContent='Champion of '+(st.title.trim()||'the race')+', horse '+w[0].no;$('who').textContent=w[0].name;
+  const pz=PRIZE[R.prize];$('pimg').hidden=$('wins').hidden=!pz;$('badge').style.display=pz?'none':'';document.querySelector('.card').classList.toggle('prize',!!pz);
+  if(pz){$('pimg').src='prizes/'+R.prize+'.webp';$('pimg').alt=pz[1];$('pimg').style.aspectRatio=pz[2];$('wins').textContent='wins the '+pz[0]+'!'}
   refresh();ui();$('next').disabled=$('start').disabled;($('start').disabled?$('back'):$('next')).focus({preventScroll:true});
   if(!matchMedia('(prefers-reduced-motion:reduce)').matches){bits=Array.from({length:130},()=>({x:Math.random()*W,y:-Math.random()*H*.8,s:7+Math.random()*9,r:Math.random()*6,vy:120+Math.random()*160,vx:-30+Math.random()*60,vr:-4+Math.random()*8,c:SILK[Math.random()*20|0][0]}));let l=performance.now();
     const fall=now=>{if(mode!='done')return;const d=Math.min(.05,(now-l)/1000);l=now;for(const b of bits){b.x+=b.vx*d;b.y+=b.vy*d;b.r+=b.vr*d}bits=bits.filter(b=>b.y<H+20);paint(d);if(bits.length)requestAnimationFrame(fall)};requestAnimationFrame(fall)}
@@ -537,13 +560,14 @@ function refresh(){
   $('mute').textContent=st.mute?'Sound off':'Sound on';$('mute').setAttribute('aria-pressed',st.mute);
   $('none').hidden=!!st.log.length;$('copy2').hidden=$('wipe').hidden=!st.log.length;
   $('log').replaceChildren(...st.log.map(r=>{const l=document.createElement('li'),s=document.createElement('span'),m=document.createElement('small');
-    s.textContent=r.w.join(', ');m.textContent=r.t+', '+new Date(r.at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});s.append(m);l.append(s);
+    s.textContent=r.w.join(', ');m.textContent=(r.prize?r.prize+', ':'')+r.t+', '+new Date(r.at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});s.append(m);l.append(s);
     if(r.off){const b=document.createElement('button');b.textContent='Put back';b.onclick=()=>{st.names=[st.names.trimEnd(),...r.lines].filter(Boolean).join('\n');$('names').value=st.names;r.off=false;st.gone=st.gone.filter(g=>!r.w.includes(g));refresh()};l.append(b)}return l}));
   save();if(mode=='idle'){tick(+st.secs);size()}
 }
-function fill(){for(const k of ['title','names','secs'])$(k).value=st[k];$('rem').checked=st.rem;$('music').checked=st.music!==false}
+function fill(){for(const k of ['title','names','secs'])$(k).value=st[k];$('rem').checked=st.rem;$('music').checked=st.music!==false;($('p-'+st.prize)||$('p-none')).checked=true}
 for(const k of ['title','names','secs'])$(k).addEventListener('input',e=>{st[k]=e.target.value;if(k=='names')undo=null;refresh();if(k=='names')edited()});
 $('music').onchange=e=>{st.music=e.target.checked;save()};
+$('prizes').onchange=e=>{st.prize=e.target.value;save()};
 $('rem').onchange=e=>{st.rem=e.target.checked;save()};
 const setNames=v=>{undo=st.names;st.names=v;$('names').value=v;refresh();edited()};
 $('def').onclick=()=>setNames(DEFAULT);$('rand').onclick=()=>setNames(pick45());$('clear').onclick=()=>setNames('');$('undo').onclick=()=>{st.names=undo;$('names').value=undo;undo=null;refresh();edited()};
@@ -554,7 +578,7 @@ $('mute').onclick=()=>{st.mute=!st.mute;if(ac)master.gain.value=st.mute?0:.8;ref
 $('full').hidden=!$('stage').requestFullscreen; // iPhone browsers cannot make a page full screen
 $('full').onclick=()=>{const p=document.fullscreenElement?document.exitFullscreen():$('stage').requestFullscreen?.();p?.catch?.(()=>{$('full').textContent='Not available here'})};
 const copy=async(b,txt)=>{const was=b.textContent;try{await navigator.clipboard.writeText(txt);b.textContent='Copied'}catch(e){b.textContent='Copy blocked'}setTimeout(()=>b.textContent=was,1500)};
-const line=r=>r.t+' ('+new Date(r.at).toLocaleString()+'): '+r.w.map((w,i)=>r.w.length>1?ord(i+1)+' '+w:w).join(', ');
+const line=r=>r.t+' ('+new Date(r.at).toLocaleString()+'): '+r.w.map((w,i)=>r.w.length>1?ord(i+1)+' '+w:w).join(', ')+(r.prize?' wins the '+r.prize:'');
 $('copy1').onclick=e=>copy(e.target,line(st.log[0]));$('copy2').onclick=e=>copy(e.target,st.log.map(line).join('\n'));
 let arm=0;$('wipe').onclick=e=>{if(arm){clearTimeout(arm);arm=0;st.log=[];e.target.textContent='Clear winners';refresh()}else{e.target.textContent='Press again to clear';arm=setTimeout(()=>{arm=0;e.target.textContent='Clear winners'},2500)}};
 addEventListener('pagehide',()=>{const n=lines(st.names).length;if(shared&&dirty&&n>1&&n<=MAX)fetch('names.php',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json','X-Raffle':'1'},body:JSON.stringify({names:st.names})}).catch(()=>{})});
