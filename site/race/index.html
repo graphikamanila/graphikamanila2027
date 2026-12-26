@@ -30,9 +30,9 @@ button:hover{filter:brightness(1.12)}button:disabled{opacity:.5;cursor:default;f
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 .top{position:absolute;left:0;right:0;top:0;display:flex;gap:8px;align-items:flex-start;padding:12px;pointer-events:none}
 .top>*{pointer-events:auto}.top button{flex:none}@media(max-width:600px){.top{flex-wrap:wrap}#sp{display:none}}
-#sign{background:var(--paper);color:var(--ink);padding:9px 16px 10px;border-radius:4px;font-size:clamp(19px,2.6vw,32px);box-shadow:0 4px 0 #0003;overflow-wrap:anywhere}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #sp{flex:1 0 0}
-#clock{flex:none;background:var(--red);color:#fff;padding:9px 14px 10px;border-radius:4px;font-size:clamp(19px,2.6vw,32px);box-shadow:0 4px 0 #0003;min-width:4.1em;text-align:center;font-variant-numeric:tabular-nums}
+#clock{flex:none;background:var(--red);color:#fff;line-height:1;padding:.07em .16em .12em;border-radius:6px;font-size:clamp(44px,min(8.4vw,12vh),124px);box-shadow:0 4px 0 #0003;min-width:2.75em;text-align:center;font-variant-numeric:tabular-nums}
 #clock.hurry{background:#ffe14a;color:#17211b}
 .top button{background:#08341fe0;padding:8px 12px}
 #board{position:absolute;left:12px;right:12px;bottom:10px;background:#08341fee;border-radius:6px;padding:9px 14px 10px}
@@ -40,6 +40,7 @@ button:hover{filter:brightness(1.12)}button:disabled{opacity:.5;cursor:default;f
 #bar{height:5px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}
 #bar i{display:block;height:100%;width:0;background:#fff}
 #stage.dense #board{bottom:auto}.dense #call{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dense .wide #call{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:clamp(18px,2.1vw,28px);line-height:1.15;min-height:2.3em}
 #count{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(90px,22vw,220px);color:#fff;text-shadow:0 6px 0 #17211b;pointer-events:none}
 .racing #app{grid-template-columns:minmax(0,1fr)}.racing #panel{display:none}
 @media(max-width:900px){#app{grid-template-columns:minmax(0,1fr);height:auto}#stage{height:56vh}.racing #app,.racing #stage{height:100%}}
@@ -49,8 +50,8 @@ button:hover{filter:brightness(1.12)}button:disabled{opacity:.5;cursor:default;f
 <section id="stage" aria-label="Race track">
   <canvas id="cv" role="img" aria-label="Horses lined up at the starting gate, each carrying an entrant's name"></canvas>
   <div class="top">
-    <h1 id="sign">Raffle derby</h1>
-    <div id="clock" class="slab" role="timer" aria-label="Time left" hidden></div><i id="sp"></i>
+    <h1 class="vh">Raffle derby</h1>
+    <div id="clock" class="slab" role="timer" aria-label="Time left"></div><i id="sp"></i>
     <button id="pause" hidden>Pause</button>
     <button id="stop" hidden>Cancel</button>
     <button id="mute" aria-pressed="false">Sound on</button>
@@ -332,12 +333,12 @@ let Q=500,dense=false,tags=[],tagW=0;
 const face=z=>`800 ${z}px "Barlow Semi Condensed","Arial Narrow",sans-serif`;
 function layout(){
   const f=race?race.f:idleField(),n=f.length,bd=$('board');dense=H>W*1.1||n>20;$('stage').classList.toggle('dense',dense);
-  bd.style.cssText='';let head=document.querySelector('.top').offsetHeight;
+  bd.style.cssText='';bd.classList.remove('wide');let head=document.querySelector('.top').offsetHeight;
   if(dense){ // commentary sits between the title and the buttons when there is room, else below them
-    const q=$('clock').hidden?$('sign'):$('clock'),l=q.offsetLeft+q.offsetWidth+12,b=[$('pause'),$('mute')].find(x=>!x.hidden),w=b.offsetLeft-12-l;
-    if(W>900&&w>300){bd.style.top='12px';bd.style.left=l+'px';bd.style.right=(W-b.offsetLeft+12)+'px';head=Math.max(head,78)}
+    const q=$('clock'),l=q.offsetLeft+q.offsetWidth+12,b=[$('pause'),$('mute')].find(x=>!x.hidden),w=b.offsetLeft-12-l;
+    if(W>900&&w>300){bd.style.top='12px';bd.style.left=l+'px';bd.style.right=(W-b.offsetLeft+12)+'px';head=Math.max(head,104);bd.classList.add('wide')}
     else{bd.style.top=head+'px';if(race)head+=64}}
-  Q=dense?Math.min(H,(head+42)/.37):H;
+  Q=dense?Math.min(H,(head+20)/.37):H;
   // name tags: as large as the lane allows; long names shrink a little before they are cut
   const g=geo(Math.max(n,1)),mx=W*(W<600?.42:.36);tagW=0;
   tags=f.map(e=>{let z=g.fs,s=e.name;c.font=face(z);const nw=c.measureText('45').width*.8+z*.36;let w=c.measureText(s).width;
@@ -402,6 +403,8 @@ const CALL={
   lead:['{a} leads, with {b} close behind.','{a} sets the pace. {b} is chasing.','It’s {a} by a neck from {b}.','{b} is tucked in behind {a}.','{a} and {b}, stride for stride!'],
   change:['{a} takes the lead!','Here comes {a}, into first!','{a} sweeps past the field!','New leader: {a}!'],
   rear:['{z} has work to do at the back.','Don’t count out {z} just yet.'],
+  break:['{a} breaks clear of the field!','{a} is running away with it!','Can anyone catch {a}?','{a} opens up a big lead!'],
+  fade:['{a} is tiring! The pack closes in.','{a} is slowing down!','{a} can’t hold on!'],
   kick:['Look at {a}, charging from behind!','Here comes {a}, flying from the back!'],
   pass:['{a} storms into the lead!','{a} blows past them all!'],
   home:['Into the home stretch, {a} leads {b}!','The line is in sight! {a} from {b}!']};
@@ -414,7 +417,7 @@ let timers=[];const later=(f,ms)=>timers.push(setTimeout(f,ms));
 function ui(){
   const on=mode!='idle';document.body.classList.toggle('racing',on);
   $('pause').hidden=!(mode=='run'||mode=='paused');$('pause').textContent=mode=='paused'?'Resume':'Pause';
-  $('stop').hidden=!(on&&mode!='done');$('board').hidden=!on||mode=='done'||mode=='count';$('result').hidden=mode!='done';$('count').hidden=mode!='count';$('clock').hidden=!on||mode=='done';if(mode=='count')tick(race?race.secs:0);
+  $('stop').hidden=!(on&&mode!='done');$('board').hidden=!on||mode=='done'||mode=='count';$('result').hidden=mode!='done';$('count').hidden=mode!='count';if(mode=='count')tick(race.secs);if(!on)tick(+st.secs);
 }
 function start(){
   if(mode!='idle'&&mode!='done')return;refresh();if(ents.length<2||ents.length>MAX)return;
@@ -425,7 +428,12 @@ function start(){
   const gap=[0];let sum=0;for(let r=1;r<n;r++){gap.push(sum);sum+=.5+Math.random()}
   const top=gap[n-1]||1,room=clamp((W*.76-tagW)/(W*.55),.4,1),tot=Math.min(.5,.12*(n-2))*room;
   const mot=f.map(e=>{const per=()=>Math.max(6,T/(1+Math.random()*2.2));return{champ:e.r==0,back:n<8?.02+Math.random()*.12:-.1+Math.random()*.22,Ti:e.r?T+LEAD+gap[e.r]/top*tot:T,w:[per(),per()],o:[Math.random()*TAU,Math.random()*TAU]}});
-  race={f,room,order,secs:+st.secs,T,tot,mot,champ:f.findIndex(e=>e.r==0),t:0,tau:0,cam:0,p:f.map(()=>0),ph:f.map(()=>Math.random()*TAU),say:0,lead:-1,hoof:0,home:false};
+  // false leaders: one after another they break clear of the field, then tire and drop back, all before the champion's charge
+  const from=2.6,to=T-4.4,span=to-from,nb=span<4?0:Math.max(1,Math.round(span/11.5)+(Math.random()<.5?1:0)),bl=span/Math.max(1,nb);
+  const cand=f.map((e,i)=>i).filter(i=>f[i].r).map(i=>[Math.random(),i]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]);
+  const runs=n<4?[]:cand.slice(0,nb).map((i,k)=>({i,a:from+k*bl-(k?bl*.12:0),b:from+(k+1)*bl}));
+  runs.forEach(q=>mot[q.i].run=q);
+  race={f,room,runs,order,secs:+st.secs,T,tot,mot,champ:f.findIndex(e=>e.r==0),t:0,tau:0,cam:0,p:f.map(()=>0),ph:f.map(()=>Math.random()*TAU),say:0,lead:-1,hoof:0,home:false};
   mode='count';ui();size();fanfare();roar(.06);
   [3,2,1].forEach((d,i)=>later(()=>{$('count').textContent=d;tone(520,0,.18,'square',.06)},1300+i*750));$('count').textContent='';
   later(()=>{mode='run';race.mu=newMusic(race.secs);ui();size();bell();roar(.14);say('off');last=performance.now();requestAnimationFrame(frame)},1300+2250);
@@ -442,14 +450,20 @@ function step(dt){
     const env=Math.min(1,u*5,(1-u)*4),e=env*env*(3-2*env),z=.6*Math.sin(tau*TAU/m.w[0]+m.o[0])+.4*Math.sin(tau*TAU/m.w[1]*1.3+m.o[1]);
     // champion: drops back early, sits behind the pack, then surges to the line
     if(m.champ)return Math.max(R.p[i]||0,D*u+z*e*W*.05*R.room-(W*m.back*R.room+(LEAD+R.tot*.5)*g.v)*ease(tau/(R.T*.4))*(1-ease((tau-R.T+KICK)/KICK)));
-    return Math.max(R.p[i]||0,D*u+z*e*W*.2*R.room)});
+    let off=z*e*W*.2*R.room;
+    if(m.run){const {a,b}=m.run,l=b-a,up=ease((tau-a)/(l*.34)),down=ease((tau-a-l*.62)/(l*.38)),back=1-ease((tau-b-1)/5);
+      off=off*(1-up*(1-down))*(1-.8*down*back)+W*(.19*R.room+.15)*up*(1-down)-W*.13*R.room*up*down*back*e}
+    return Math.max(R.p[i]||0,D*u+off)});
   const o=R.p.map((p,i)=>i).sort((a,b)=>R.p[b]-R.p[a]),lx=R.p[o[0]];
-  const tgt=clamp(lx+g.S-W*(.68+.1*(1-R.room)),0,D+g.S-W*(.8+.1*(1-R.room)));R.cam+=(tgt-R.cam)*(1-Math.exp(-6*dt));
+  const tgt=clamp(lx+g.S-W*(.7+.1*(1-R.room)),0,D+g.S-W*(.8+.1*(1-R.room)));R.cam+=(tgt-R.cam)*(1-Math.exp(-6*dt));
   R.hoof-=dt*slow;if(R.hoof<0){hoof(R.mu?.32:.5);R.hoof=[.07,.07,.07,.15][(R.hk=(R.hk||0)+1)%4]}
   const nm=k=>R.f[o[k]].name,ch=R.f[R.champ].name;
   if(tau>R.T-4.6&&!R.home){R.home=true;roar(.3,1.5);say('home',{a:nm(0),b:nm(1)})}
   if(tau>R.T-KICK+.45&&!R.kick){R.kick=true;roar(.45,.8);say('kick',{a:ch})}
   if(R.kick&&!R.pass&&o[0]==R.champ&&tau<R.T){R.pass=true;say('pass',{a:ch})}
+  for(const q of R.runs){const l=q.b-q.a;
+    if(!q.s1&&tau>q.a+l*.3){q.s1=1;say('break',{a:R.f[q.i].name});R.say=R.t+2.8;R.lead=q.i;roar(.24,.6)}
+    if(!q.s2&&tau>q.a+l*.72){q.s2=1;say('fade',{a:R.f[q.i].name});R.say=R.t+2.4;roar(.14,1)}}
   if(!R.home&&R.t>R.say&&R.t>1.8){say(o[0]!=R.lead?'change':Math.random()<.2&&o.length>3?'rear':'lead',{a:nm(0),b:nm(1),z:nm(o.length-1)});R.lead=o[0];R.say=R.t+2.6}
   tick(R.won?0:R.secs-R.t);if(R.mu)score(R);
   $('bar').firstChild.style.width=clamp(lx/D*100,0,100)+'%';
@@ -475,13 +489,13 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 function refresh(){
   ents=parse(st.names);const n=ents.length;
   $('tally').textContent=n<2?(n?'1 entry. Add at least one more to race.':'No entries yet. Add at least two names.'):n>MAX?`${n} entries. The most is 45, so remove ${n-MAX} to race.`:`${n} of 45 entries, all racing`+(isSample(st.names)?' (sample names)':'');
-  $('start').disabled=n<2||n>MAX;$('sign').textContent=st.title.trim()||'Raffle derby';$('undo').hidden=undo===null;
+  $('start').disabled=n<2||n>MAX;$('undo').hidden=undo===null;
   $('mute').textContent=st.mute?'Sound off':'Sound on';$('mute').setAttribute('aria-pressed',st.mute);
   $('none').hidden=!!st.log.length;$('copy2').hidden=$('wipe').hidden=!st.log.length;
   $('log').replaceChildren(...st.log.map(r=>{const l=document.createElement('li'),s=document.createElement('span'),m=document.createElement('small');
     s.textContent=r.w.join(', ');m.textContent=r.t+', '+new Date(r.at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});s.append(m);l.append(s);
     if(r.off){const b=document.createElement('button');b.textContent='Put back';b.onclick=()=>{st.names=[st.names.trimEnd(),...r.lines].filter(Boolean).join('\n');$('names').value=st.names;r.off=false;refresh()};l.append(b)}return l}));
-  save();if(mode=='idle')size();
+  save();if(mode=='idle'){tick(+st.secs);size()}
 }
 function fill(){for(const k of ['title','names','secs'])$(k).value=st[k];$('rem').checked=st.rem;$('music').checked=st.music!==false}
 for(const k of ['title','names','secs'])$(k).addEventListener('input',e=>{st[k]=e.target.value;if(k=='names')undo=null;refresh()});
