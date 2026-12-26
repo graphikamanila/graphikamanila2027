@@ -70,6 +70,7 @@ button:hover{filter:brightness(1.12)}button:disabled{opacity:.5;cursor:default;f
 .card svg{width:150px;display:block;margin:0 auto 6px}
 #pimg{display:block;margin:0 auto 12px;width:100%;max-height:clamp(150px,32vh,430px);object-fit:contain}
 .card.prize{background:#fff}
+#wl{font-weight:800;font-size:clamp(24px,4.4vw,48px);line-height:1.15}
 #wins{font-weight:700;font-size:clamp(22px,4vw,40px);line-height:1.15;color:var(--red)}
 #who{font-size:clamp(36px,min(10vw,10vh),104px);overflow-wrap:anywhere;margin:2px 0 8px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
@@ -78,7 +79,7 @@ button:hover{filter:brightness(1.12)}button:disabled{opacity:.5;cursor:default;f
   <div id="result" hidden><div class="card" role="dialog" aria-live="polite" aria-labelledby="who">
     <img id="pimg" alt="" hidden>
     <svg id="badge" viewBox="0 0 100 118" aria-hidden="true"><path d="M34 60 22 114l15-8 9 11 6-50zM66 60l12 54-15-8-9 11-6-50z" fill="#a51420"/><path id="ros" fill="#d9202e"/><circle cx="50" cy="42" r="26" fill="#fffdf6"/><circle cx="50" cy="42" r="22" fill="none" stroke="#d9202e" stroke-width="1.5"/><text x="50" y="51" text-anchor="middle" font-family="Alfa Slab One,Georgia,serif" font-size="23" fill="#d9202e">1st</text></svg>
-    <div id="wl" style="font-size:22px">Champion</div>
+    <div id="wl">CONGRATULATIONS!</div>
     <h2 id="who"></h2>
     <div id="wins" hidden></div>
     <div class="acts"><button class="go" id="next">Next race</button><button id="copy1">Copy result</button><button id="back">Back to entries</button></div>
@@ -112,9 +113,9 @@ textarea{height:210px;resize:vertical;line-height:1.4;display:block}
 <section id="panel" aria-label="Raffle setup">
   <label>Race name<input type="text" id="title" maxlength="50"></label>
   <fieldset id="prizes"><legend>Prize for this race</legend>
-    <label><input type="radio" name="prize" id="p-ebike" value="ebike"><img src="prizes/ebike.webp" alt=""><span>E-bike</span></label>
-    <label><input type="radio" name="prize" id="p-boracay" value="boracay"><img src="prizes/boracay.webp" alt=""><span>Boracay trip</span></label>
-    <label><input type="radio" name="prize" id="p-tv" value="tv"><img src="prizes/tv.webp" alt=""><span>TV</span></label>
+    <label><input type="radio" name="prize" id="p-ebike" value="ebike"><img src="prizes/ebike.webp" alt=""><span>AENXRD Q8 800W E-BIKE</span></label>
+    <label><input type="radio" name="prize" id="p-boracay" value="boracay"><img src="prizes/boracay.webp" alt=""><span>ALL EXPENSE BORACAY TRIP</span></label>
+    <label><input type="radio" name="prize" id="p-tv" value="tv"><img src="prizes/tv.webp" alt=""><span>40 INCH SAMSUNG QLED TV</span></label>
     <label class="no"><input type="radio" name="prize" id="p-none" value="none"><span>No prize picture, show the 1st badge</span></label>
   </fieldset>
   <div>
@@ -185,7 +186,7 @@ const mix=l=>l.map(n=>[rnd(),n]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]);
 // An even mix: 23 of one and 22 of the other, in random order.
 const pick45=()=>{const g=22+(rnd()<.5);return mix([...mix(GIRLS).slice(0,g),...mix(BOYS).slice(0,MAX-g)]).join('\n')};
 const isSample=t=>{const l=t.split('\n').map(x=>x.trim()).filter(Boolean);return l.every(n=>POOL.includes(n))};
-const PRIZE={ebike:['E-bike','Red e-bike with a front basket','364/340'],boracay:['3D/2N Boracay trip','Boarding pass: 3D/2N all expense trip to Boracay, with paid leave','740/307'],tv:['TV','Flat screen TV','384/340']};
+const PRIZE={ebike:['AENXRD Q8 800W E-BIKE','Red e-bike with a front basket','364/340'],boracay:['ALL EXPENSE BORACAY TRIP','Boarding pass: 3D/2N all expense trip to Boracay, with paid leave','740/307'],tv:['40 INCH SAMSUNG QLED TV','Flat screen TV','384/340']};
 const DEF={title:'Raffle derby',prize:'ebike',names:'',secs:'45',rem:true,music:true,mute:false,log:[]};
 let st={...DEF},undo=null,race=null,mode='idle',ents=[];
 const clamp=(a,b,c)=>Math.max(b,Math.min(c,a)),ord=n=>n+(['th','st','nd','rd'][n%100>10&&n%100<14?0:n%10]||'th');
@@ -508,7 +509,7 @@ function finish(){
   const lines=w.map(e=>e.name);
   st.log.unshift({t:st.title.trim()||'Raffle derby',at:Date.now(),w:w.map(e=>e.name),lines,off:st.rem,prize:PRIZE[R.prize]?.[0]||''});
   if(st.rem){st.gone.push(...w.map(e=>e.name));const gone=new Set(w.map(e=>e.no));st.names=ents.filter(e=>!gone.has(e.no)).map(e=>e.name).join('\n');$('names').value=st.names;undo=null}
-  $('wl').textContent='Champion of '+(st.title.trim()||'the race')+', horse '+w[0].no;$('who').textContent=w[0].name;
+  $('who').textContent=w[0].name;
   const pz=PRIZE[R.prize];$('pimg').hidden=$('wins').hidden=!pz;$('badge').style.display=pz?'none':'';document.querySelector('.card').classList.toggle('prize',!!pz);
   if(pz){$('pimg').src='prizes/'+R.prize+'.webp';$('pimg').alt=pz[1];$('pimg').style.aspectRatio=pz[2];$('wins').textContent='wins the '+pz[0]+'!'}
   refresh();ui();$('next').disabled=$('start').disabled;($('start').disabled?$('back'):$('next')).focus({preventScroll:true});
