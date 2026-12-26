@@ -275,18 +275,21 @@ CUT=new Path2D('M0 -210.9C-116.3 -210.9 -210.9 -116.3 -210.9 0C-210.9 116.3 -116
 const seed=Math.random()*2147483646|0;let marks=[],markW=1,markKey='';
 function stamp(d){ // one embossed badge, d css px across
   const k=Math.min(devicePixelRatio||1,2),px=Math.ceil(d*k),e=Math.max(1,d*.0075)*k,pad=Math.ceil(e*3),mk=()=>{const t=document.createElement('canvas');t.width=t.height=px+pad*2;return t};
-  const shape=col=>{const t=mk(),g=t.getContext('2d'),z=px/494;g.translate(px/2+pad,px/2+pad);g.scale(z,z);g.fillStyle=col;g.fill(BADGE);g.globalCompositeOperation='destination-out';g.fill(CUT);return t};
+  const shape=(col,path)=>{const t=mk(),g=t.getContext('2d'),z=px/494;g.translate(px/2+pad,px/2+pad);g.scale(z,z);g.fillStyle=col;g.fill(path);return t};
   const o=mk(),g=o.getContext('2d');
-  g.globalAlpha=.55;g.drawImage(shape('#f0ab7c'),-e,-e);g.globalAlpha=.75;g.drawImage(shape('#3a160a'),e*1.3,e*1.3);g.globalAlpha=1;
-  const f=shape('#7d3b20'),h=f.getContext('2d');h.setTransform(1,0,0,1,0,0);h.globalCompositeOperation='source-atop';const q=h.createLinearGradient(0,0,f.width,f.height);q.addColorStop(0,'#8c4526');q.addColorStop(1,'#672d17');h.fillStyle=q;h.fillRect(0,0,f.width,f.height);
+  // light badge raised from the dirt
+  g.globalAlpha=.75;g.drawImage(shape('#6b2f17',BADGE),e*1.3,e*1.3);g.drawImage(shape('#ffd3ae',BADGE),-e,-e);g.globalAlpha=1;
+  const f=shape('#d98f63',BADGE),h=f.getContext('2d');h.setTransform(1,0,0,1,0,0);h.globalCompositeOperation='source-atop';const q=h.createLinearGradient(0,0,f.width,f.height);q.addColorStop(0,'#e29c70');q.addColorStop(1,'#c97c50');h.fillStyle=q;h.fillRect(0,0,f.width,f.height);
+  // dark brown lettering and ring, pressed in: shadow above, light edge below
+  h.globalAlpha=.8;h.drawImage(shape('#ffd9b8',CUT),e,e);h.drawImage(shape('#35130a',CUT),-e*.8,-e*.8);h.globalAlpha=1;h.drawImage(shape('#6b2f18',CUT),0,0);
   g.drawImage(f,0,0);o.d=o.width/k;return o;
 }
 function scatter(g){
   const key=[W,g.top,g.bot].map(Math.round).join();if(key==markKey)return;markKey=key;
-  let z=seed+1;const r=()=>(z=(z*16807)%2147483647)/2147483647,th=g.bot-g.top,u=Math.min(th,W*1.05);markW=Math.max(W*1.35,th*1.2);marks=[];
-  for(const [f,n] of [[.4,1],[.29,2],[.2,4],[.135,6],[.09,9]]){const d=u*f,img=stamp(d),many=Math.max(1,Math.round(n*markW*th/(u*u*1.9)));
-    for(let i=0;i<many;i++)for(let j=0;j<60;j++){const x=r()*markW,y=g.top+d*.54+r()*Math.max(0,th-d*1.08);
-      if(marks.every(m=>{let dx=Math.abs(m.x-x);dx=Math.min(dx,markW-dx);return Math.hypot(dx,m.y-y)>(m.d+d)*.54})){marks.push({x,y,d,img,a:(r()-.5)*.9});break}}}
+  let z=seed+1;const r=()=>(z=(z*16807)%2147483647)/2147483647,th=g.bot-g.top,u=Math.min(th,W*1.05);markW=Math.max(W*2.2,th*1.5);marks=[];
+  for(const [f,n] of [[.36,1],[.26,1],[.19,2],[.13,2],[.09,2]]){const d=u*f,img=stamp(d);
+    for(let i=0;i<n;i++)for(let j=0;j<60;j++){const x=r()*markW,y=g.top+d*.54+r()*Math.max(0,th-d*1.08);
+      if(marks.every(m=>{let dx=Math.abs(m.x-x);dx=Math.min(dx,markW-dx);return Math.hypot(dx,m.y-y)>(m.d+d)*.54+u*(j<40?.16:.03)})){marks.push({x,y,d,img,a:(r()-.5)*.9});break}}}
 }
 function drawMarks(cam){for(const m of marks){const R=m.d*.6;for(let x=(((m.x-cam+R)%markW)+markW)%markW-R;x<W+R;x+=markW){c.save();c.translate(x,m.y);c.rotate(m.a);c.drawImage(m.img,-m.img.d/2,-m.img.d/2,m.img.d,m.img.d);c.restore()}}}
 let Q=500,dense=false,tags=[],tagW=0;
