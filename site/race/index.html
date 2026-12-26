@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Raffle derby</title>
-<meta name="claude:search" content="A horse race raffle game and random name picker. Type or paste 2 to 45 entrants, set race length, then watch named horses with jockeys gallop until one champion charges from behind to win. Bright illustrated racecourse with a countdown clock, music, sounds and confetti. Also: raffle draw, prize draw, giveaway wheel alternative, horse race timer.">
+<meta name="claude:search" content="A horse race raffle game and random name picker. Type or paste 2 to 45 entrants, set race length, then watch named horses with jockeys gallop until one champion charges from behind to win. Bright illustrated racecourse with Shoe Game Manila badges embossed in the dirt track, a countdown clock, music, sounds and confetti. Also: raffle draw, prize draw, giveaway wheel alternative, horse race timer.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow+Semi+Condensed:wght@500;600;700;800&display=swap">
 <style>
 /* Race day in full sun: turf green panel, terracotta dirt, white rail, rosette red accent. One palette in both themes. */
@@ -28,7 +28,7 @@ button:hover{filter:brightness(1.12)}button:disabled{opacity:.5;cursor:default;f
 #stage{position:relative;overflow:hidden;background:#b9643c;min-height:340px}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 .top{position:absolute;left:0;right:0;top:0;display:flex;gap:8px;align-items:flex-start;padding:12px;pointer-events:none}
-.top>*{pointer-events:auto}.top button{flex:none}@media(max-width:600px){.top{flex-wrap:wrap}}
+.top>*{pointer-events:auto}.top button{flex:none}@media(max-width:600px){.top{flex-wrap:wrap}#sp{display:none}}
 #sign{background:var(--paper);color:var(--ink);padding:9px 16px 10px;border-radius:4px;font-size:clamp(19px,2.6vw,32px);box-shadow:0 4px 0 #0003;overflow-wrap:anywhere}
 #sp{flex:1 0 0}
 #clock{flex:none;background:var(--red);color:#fff;padding:9px 14px 10px;border-radius:4px;font-size:clamp(19px,2.6vw,32px);box-shadow:0 4px 0 #0003;min-width:4.1em;text-align:center;font-variant-numeric:tabular-nums}
@@ -111,8 +111,12 @@ textarea{height:210px;resize:vertical;line-height:1.4;display:block}
 <script>
 {
 const $=i=>document.getElementById(i),KEY='raffle-derby-1',TAU=Math.PI*2;
-const MAX=45,POOL='Andrea,Marco,Bianca,Joaquin,Tricia,Paolo,Kim,Diego,Lea,Migs,Carlo,Nina,Rafael,Jessa,Anton,Camille,Miguel,Patricia,Gab,Ella,Luis,Sofia,Enzo,Mika,Ramon,Hannah,Nico,Isabel,Jomar,Therese,Vince,Carmela,Renz,Althea,Dante,Pia,Francis,Joy,Kiko,Liza,Benjie,Trina,Oscar,Maya,Santi,Bea,Jericho,Kyla,Noel,Aira,Dennis,Faith,Gino,Rhea,Elmer,Cathy,Jayson,Marian,Troy,Denise,Allan,Grace,Bryan,Rica,Ivan,Tess,Lorenzo,Angel,Mark,Janine,Rico,Clarisse,Paul,Yna,Erwin,Monica,Felix,Sam,Arnel,Vivian,Jude,Karen,Lance,Jasmine,Edgar,Ruby,Ken,Abby,Tomas,Iris'.split(',');
-const pick45=()=>POOL.map(n=>[rnd(),n]).sort((a,b)=>a[0]-b[0]).slice(0,MAX).map(a=>a[1]).join('\n');
+const MAX=45,GIRLS='Andrea,Bianca,Patricia,Camille,Sofia,Hannah,Isabel,Therese,Carmela,Althea,Denise,Clarisse,Monica,Vivian,Jasmine,Angela,Beatriz,Carmen,Cecilia,Claudia,Cristina,Daniela,Diana,Elena,Emily,Erica,Fatima,Gabriela,Gloria,Helen,Irene,Jessica,Joanna,Julia,Katrina,Laura,Lucia,Maria,Marissa,Melissa,Natalie,Nicole,Olivia,Pamela,Rachel,Regina,Rosario,Samantha,Sarah,Stella,Teresa,Vanessa,Veronica,Victoria'.split(','),
+BOYS='Marco,Joaquin,Paolo,Diego,Rafael,Anton,Miguel,Lorenzo,Ramon,Vincent,Dante,Francis,Oscar,Santiago,Dennis,Elmer,Jayson,Allan,Bryan,Ivan,Mark,Paul,Erwin,Felix,Lance,Edgar,Tomas,Adrian,Alfredo,Andres,Antonio,Benjamin,Carlos,Christian,Daniel,David,Eduardo,Emilio,Enrique,Ernesto,Fernando,Gabriel,Gerald,Henry,Jerome,Jose,Joshua,Julian,Kenneth,Leonardo,Luis,Manuel,Martin,Matthew,Nathan,Patrick,Pedro,Ricardo,Roberto,Samuel,Sebastian,Victor'.split(','),
+POOL=[...GIRLS,...BOYS,...'Tricia,Kim,Lea,Migs,Carlo,Nina,Jessa,Gab,Ella,Enzo,Mika,Nico,Jomar,Vince,Renz,Pia,Joy,Kiko,Liza,Benjie,Trina,Maya,Santi,Bea,Jericho,Kyla,Noel,Aira,Faith,Gino,Rhea,Cathy,Marian,Troy,Grace,Rica,Tess,Angel,Janine,Rico,Yna,Sam,Arnel,Jude,Karen,Ruby,Ken,Abby,Iris'.split(',')]; // the last group is the earlier sample list, kept so it is still recognised as samples
+const mix=l=>l.map(n=>[rnd(),n]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]);
+// An even mix: 23 of one and 22 of the other, in random order.
+const pick45=()=>{const g=22+(rnd()<.5);return mix([...mix(GIRLS).slice(0,g),...mix(BOYS).slice(0,MAX-g)]).join('\n')};
 const isSample=t=>{const l=t.split('\n').map(x=>x.trim()).filter(Boolean);return l.every(n=>POOL.includes(n))};
 const DEF={title:'Raffle derby',names:'',secs:'20',rem:true,music:true,mute:false,log:[]};
 let st={...DEF},undo=null,race=null,mode='idle',ents=[];
@@ -265,6 +269,26 @@ function makeStand(){
   for(let x=2;x<244;x+=8){g.fillStyle=(x/8|0)%2?'#fffdf6':'#d9202e';g.beginPath();g.moveTo(x,38);g.lineTo(x+7,38);g.lineTo(x+3.5,43);g.fill()}
   stand=t;
 }
+/* Shoe Game Manila badge, pressed into the dirt: scattered at random, new layout each visit */
+const BADGE=new Path2D('M0 -238.1L21.6 -246.7L41.3 -234.5L64.1 -239.2L81.4 -223.8L104.7 -224.4L119.1 -206.2L142 -202.9L153.1 -182.4L175.1 -175.1L182.4 -153.1L202.9 -142L206.2 -119.1L224.4 -104.7L223.8 -81.4L239.2 -64.1L234.5 -41.4L246.7 -21.6L238.1 -0L246.7 21.6L234.5 41.4L239.2 64.1L223.8 81.4L224.4 104.7L206.2 119.1L202.9 142L182.4 153.1L175.1 175.1L153.1 182.4L142 202.9L119.1 206.2L104.7 224.4L81.4 223.8L64.1 239.2L41.3 234.5L21.6 246.7L0 238.1L-21.6 246.7L-41.3 234.5L-64.1 239.2L-81.4 223.8L-104.7 224.4L-119.1 206.2L-142 202.9L-153.1 182.4L-175.1 175.1L-182.4 153.1L-202.9 142L-206.2 119.1L-224.4 104.7L-223.8 81.4L-239.2 64.1L-234.5 41.4L-246.7 21.6L-238.1 -0L-246.7 -21.6L-234.5 -41.4L-239.2 -64.1L-223.8 -81.4L-224.4 -104.7L-206.2 -119.1L-202.9 -142L-182.4 -153.1L-175.1 -175.1L-153.1 -182.4L-142 -202.9L-119.1 -206.2L-104.7 -224.4L-81.4 -223.8L-64.1 -239.2L-41.3 -234.5L-21.6 -246.7ZM0 -238.1'),
+CUT=new Path2D('M0 -210.9C-116.3 -210.9 -210.9 -116.3 -210.9 0C-210.9 116.3 -116.3 210.9 0 210.9C116.3 210.9 210.9 116.3 210.9 0C210.9 -116.3 116.3 -210.9 0 -210.9M0 215C-118.5 215 -214.9 118.5 -214.9 0C-214.9 -118.5 -118.5 -215 0 -215C118.5 -215 214.9 -118.5 214.9 0C214.9 118.5 118.5 215 0 215M-141.6 -39.6L-157.7 -39.6L-157.7 -62.5L-141.6 -62.5C-139.7 -56.3 -136.1 -53.2 -130.8 -53.2C-126.9 -53.2 -125 -54.7 -125 -57.8C-125 -59.4 -125.7 -60.8 -127 -61.8C-128.5 -63 -131.5 -64.6 -136.1 -66.7C-141.9 -69.3 -146.2 -71.6 -149 -73.5C-151.5 -75.2 -153.7 -77.6 -155.5 -80.7C-157.3 -83.8 -158.3 -87.1 -158.3 -90.8C-158.3 -97.5 -156.1 -102.7 -151.8 -106.4C-147.5 -110.1 -142.2 -112 -136 -112C-129.7 -112 -124.4 -110.2 -120.1 -106.6L-120.1 -111.1L-103.9 -111.1L-103.9 -90.7L-119.8 -90.7C-121.8 -96.3 -125.3 -99.2 -130.2 -99.2C-133.7 -99.2 -135.5 -97.7 -135.5 -94.7C-135.5 -93.2 -135 -92.2 -134 -91.4C-133 -90.7 -129.9 -89 -124.7 -86.5C-117.7 -83 -113 -80.4 -110.6 -78.8C-109.4 -78 -108.2 -76.9 -106.9 -75.5C-105.7 -74.1 -104.6 -72.6 -103.8 -71.1C-101.9 -67.8 -101 -64.1 -101 -60.2C-101 -54.2 -103.2 -49.2 -107.7 -45C-112.1 -40.8 -117.7 -38.7 -124.5 -38.7C-130.8 -38.7 -136.5 -40.6 -141.6 -44.3ZM-141.6 -39.6M-54.4 -39.6L-92 -39.6L-92 -56.7L-86.6 -56.7L-86.6 -94L-92.1 -94L-92.1 -111.1L-54.4 -111.1L-54.4 -94L-59 -94L-59 -83.1L-42.5 -83.1L-42.5 -94L-47.1 -94L-47.1 -111.1L-9.4 -111.1L-9.4 -94L-14.8 -94L-14.8 -56.7L-9.4 -56.7L-9.4 -39.6L-47.1 -39.6L-47.1 -56.7L-42.5 -56.7L-42.5 -68.4L-59 -68.4L-59 -56.7L-54.4 -56.7ZM-54.4 -39.6M31.5 -75.5C31.5 -67.6 32.3 -62.2 33.8 -59.5C35.3 -56.7 37.6 -55.2 40.8 -55.2C43.9 -55.2 46.2 -56.6 47.8 -59.3C49.3 -62 50.1 -67.5 50.1 -75.5C50.1 -83.4 49.3 -88.7 47.8 -91.6C46.3 -94.4 44 -95.8 40.8 -95.8C37.7 -95.8 35.4 -94.4 33.8 -91.7C32.3 -89 31.5 -83.6 31.5 -75.5M0.5 -75.5C0.5 -81.5 2 -87.3 4.9 -92.8C7.8 -98.4 12.2 -103.1 18.3 -106.9C20.4 -108.2 22.7 -109.3 24.9 -110C27.2 -110.8 29.7 -111.4 32.4 -111.9C35 -112.3 37.8 -112.5 40.8 -112.5C53.6 -112.5 63.5 -108.8 70.5 -101.3C74 -97.6 76.6 -93.6 78.4 -89.2C80.2 -84.9 81.1 -80.4 81.1 -75.5C81.1 -65.6 77.5 -56.9 70.2 -49.6C62.9 -42.2 53.1 -38.5 40.8 -38.5C28.8 -38.5 19.1 -42 11.7 -48.9C4.2 -55.8 0.5 -64.6 0.5 -75.5M159.2 -39.6L91 -39.6L91 -56.7L96.6 -56.7L96.6 -94L90.9 -94L90.9 -111.1L159.2 -111.1L159.2 -88.2L140.4 -88.2L140.4 -94L124.2 -94L124.2 -83L138.3 -83L138.3 -68.4L124.2 -68.4L124.2 -56.7L140.4 -56.7L140.4 -62.5L159.2 -62.5ZM159.2 -39.6M-122.2 20.2L-129.5 20.2L-129.5 6.7L-97.6 6.7C-97.6 14.4 -98.1 20.3 -99.2 24.1C-100.3 27.7 -102.5 31.4 -105.9 35.2C-109.2 38.9 -113.2 41.6 -117.9 43.4C-122.7 45.1 -127.7 45.9 -133.1 45.9C-141.2 45.9 -148.5 44.6 -155.1 41.9C-161.7 39.3 -166.8 35 -170.4 29C-174 23.1 -175.8 16.4 -175.8 9.1C-175.8 -2.1 -172.2 -11 -164.8 -17.8C-157.6 -24.7 -148.7 -28.1 -138.1 -28.1C-129.3 -28.1 -122.4 -25.9 -117.4 -21.6L-117.4 -26.6L-100.2 -26.6L-100.2 -1.7L-117.4 -1.7C-118.9 -4.8 -120.9 -7.1 -123.3 -8.7C-125.7 -10.2 -128.5 -11 -131.8 -11C-136.3 -11 -139.6 -9.5 -141.7 -6.6C-143.8 -3.7 -144.9 1.8 -144.9 9.6C-144.9 17.5 -143.8 22.8 -141.6 25.6C-139.3 28.4 -136.1 29.9 -131.9 29.9C-125.4 29.9 -122.2 26.6 -122.2 20.2M-56 -8.5L-62.7 11.3L-49.9 11.3ZM-62.7 44.8L-91 44.8L-91 27.7L-85.5 27.7L-72.1 -9.5L-77.9 -9.5L-77.9 -26.6L-26.5 -26.6L-26.5 -9.5L-32.3 -9.5L-18.6 27.7L-13.4 27.7L-13.4 44.8L-50.7 44.8L-50.7 29.1L-44.4 29.1L-47.1 20.2L-65.4 20.2L-68.5 29.1L-62.7 29.1ZM-62.7 44.8M20 44.8L-7.7 44.8L-7.7 27.7L-2.2 27.7L-2.2 -9.5L-7.9 -9.5L-7.9 -26.6L35.2 -26.6L45.8 0.9L56.5 -26.6L99.4 -26.6L99.4 -9.5L93.8 -9.5L93.8 27.7L99.5 27.7L99.5 44.8L62.2 44.8L62.2 27.7L67.9 27.7L67.9 -12.2L46.4 44.8L35.7 44.8L14.3 -11.7L14.3 27.7L20 27.7ZM20 44.8M176.8 44.8L108.6 44.8L108.6 27.7L114.2 27.7L114.2 -9.5L108.5 -9.5L108.5 -26.6L176.8 -26.6L176.8 -3.8L158 -3.8L158 -9.5L141.8 -9.5L141.8 1.5L155.9 1.5L155.9 16L141.8 16L141.8 27.7L158 27.7L158 22L176.8 22ZM176.8 44.8M125 71.9L-124.1 71.9L-124.1 67.9L125 67.9ZM125 71.9M-124.1 91.4L-115.7 91.4L-107.1 107L-98.6 91.4L-90.2 91.4L-90.2 129.9L-98 129.9L-98 105.3L-107.1 121.2L-107.3 121.2L-116.3 105.4L-116.3 129.9L-124.1 129.9ZM-124.1 91.4M-52.6 114.5L-56.8 101.9L-61.1 114.5ZM-60.5 91.2L-52.9 91.2L-39.1 129.9L-47.3 129.9L-50.2 121.6L-63.5 121.6L-66.3 129.9L-74.3 129.9ZM-60.5 91.2M-23.2 91.4L-15.9 91.4L-1.1 113.9L-1.1 91.4L6.7 91.4L6.7 129.9L-0.1 129.9L-15.4 106.6L-15.4 129.9L-23.2 129.9ZM-23.2 91.4M25.7 91.4L33.7 91.4L33.7 129.9L25.7 129.9ZM25.7 91.4M52.7 91.4L60.7 91.4L60.7 122.6L76.3 122.6L76.3 129.9L52.7 129.9ZM52.7 91.4M111.5 114.5L107.3 101.9L103 114.5ZM103.6 91.2L111.2 91.2L125 129.9L116.8 129.9L113.9 121.6L100.6 121.6L97.8 129.9L89.7 129.9ZM103.6 91.2');
+const seed=Math.random()*2147483646|0;let marks=[],markW=1,markKey='';
+function stamp(d){ // one embossed badge, d css px across
+  const k=Math.min(devicePixelRatio||1,2),px=Math.ceil(d*k),e=Math.max(1,d*.0075)*k,pad=Math.ceil(e*3),mk=()=>{const t=document.createElement('canvas');t.width=t.height=px+pad*2;return t};
+  const shape=col=>{const t=mk(),g=t.getContext('2d'),z=px/494;g.translate(px/2+pad,px/2+pad);g.scale(z,z);g.fillStyle=col;g.fill(BADGE);g.globalCompositeOperation='destination-out';g.fill(CUT);return t};
+  const o=mk(),g=o.getContext('2d');
+  g.globalAlpha=.55;g.drawImage(shape('#f0ab7c'),-e,-e);g.globalAlpha=.75;g.drawImage(shape('#3a160a'),e*1.3,e*1.3);g.globalAlpha=1;
+  const f=shape('#7d3b20'),h=f.getContext('2d');h.setTransform(1,0,0,1,0,0);h.globalCompositeOperation='source-atop';const q=h.createLinearGradient(0,0,f.width,f.height);q.addColorStop(0,'#8c4526');q.addColorStop(1,'#672d17');h.fillStyle=q;h.fillRect(0,0,f.width,f.height);
+  g.drawImage(f,0,0);o.d=o.width/k;return o;
+}
+function scatter(g){
+  const key=[W,g.top,g.bot].map(Math.round).join();if(key==markKey)return;markKey=key;
+  let z=seed+1;const r=()=>(z=(z*16807)%2147483647)/2147483647,th=g.bot-g.top,u=Math.min(th,W*1.05);markW=Math.max(W*1.35,th*1.2);marks=[];
+  for(const [f,n] of [[.4,1],[.29,2],[.2,4],[.135,6],[.09,9]]){const d=u*f,img=stamp(d),many=Math.max(1,Math.round(n*markW*th/(u*u*1.9)));
+    for(let i=0;i<many;i++)for(let j=0;j<60;j++){const x=r()*markW,y=g.top+d*.54+r()*Math.max(0,th-d*1.08);
+      if(marks.every(m=>{let dx=Math.abs(m.x-x);dx=Math.min(dx,markW-dx);return Math.hypot(dx,m.y-y)>(m.d+d)*.54})){marks.push({x,y,d,img,a:(r()-.5)*.9});break}}}
+}
+function drawMarks(cam){for(const m of marks){const R=m.d*.6;for(let x=(((m.x-cam+R)%markW)+markW)%markW-R;x<W+R;x+=markW){c.save();c.translate(x,m.y);c.rotate(m.a);c.drawImage(m.img,-m.img.d/2,-m.img.d/2,m.img.d,m.img.d);c.restore()}}}
 let Q=500,dense=false,tags=[],tagW=0;
 const face=z=>`800 ${z}px "Barlow Semi Condensed","Arial Narrow",sans-serif`;
 function layout(){
@@ -302,6 +326,7 @@ function paint(t){
   q=c.createLinearGradient(0,g.top,0,g.bot);q.addColorStop(0,'#c9744a');q.addColorStop(1,'#b05a34');c.fillStyle=q;c.fillRect(0,g.top,W,g.bot-g.top+6);
   c.strokeStyle='#8d432633';c.lineWidth=1.5;for(let i=1;i<n;i++){const y=g.top+i*g.lh;c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke()}
   c.fillStyle='#8d432655';tile(cam,170,x=>{for(let i=0;i<14;i++){c.beginPath();c.ellipse(x+(i*61)%170,g.top+((i*37)%97)/97*(g.bot-g.top),5+i%4*2,1.4,0,0,TAU);c.fill()}});
+  scatter(g);drawMarks(cam);
   const rail=(y,h)=>{c.fillStyle='#0003';c.fillRect(0,y+2,W,3);c.fillStyle='#fffdf6';tile(cam,h*5,x=>c.fillRect(x,y-h,h*.17,h+2));c.fillRect(0,y-h,W,h*.24);c.fillStyle='#d8d2c2';c.fillRect(0,y-h+h*.18,W,h*.07)};
   rail(g.top,clamp(Q*.035,12,26));
   // finish line
@@ -438,7 +463,7 @@ addEventListener('keydown',e=>{if(e.code!='Space'||/INPUT|TEXTAREA|SELECT|BUTTON
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode=='run')pause()});
 $('ros').setAttribute('d',Array.from({length:32},(_,i)=>{const a=i/32*TAU,r=i%2?34:41;return(i?'L':'M')+(50+Math.cos(a)*r).toFixed(1)+' '+(42+Math.sin(a)*r).toFixed(1)}).join('')+'Z');
 
-const boot=d=>{let s={};try{s=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}st={...DEF,...s,...(d&&d.st||{})};if(!Array.isArray(st.log))st.log=[];if((st.v||0)<3)st.names=st.names.replace(/\s+[x×*]\s*\d{1,5}[ \t]*$/gim,'');if(st.v!==4){st.v=4;delete st.field;delete st.wins;if(isSample(st.names))st.names=pick45()}fill();size();refresh()};
+const boot=d=>{let s={};try{s=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}st={...DEF,...s,...(d&&d.st||{})};if(!Array.isArray(st.log))st.log=[];if((st.v||0)<3)st.names=st.names.replace(/\s+[x×*]\s*\d{1,5}[ \t]*$/gim,'');if(st.v!==5){st.v=5;delete st.field;delete st.wins;if(isSample(st.names))st.names=pick45()}fill();size();refresh()};
 boot();
 const ro=new ResizeObserver(size);ro.observe($('stage'));document.fonts?.load?.(face(30)).then(size,()=>{});document.fonts?.ready.then(size);
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({st}));if(hot?.ready)hot.ready(boot);else if(hot?.data)boot(hot.data);
