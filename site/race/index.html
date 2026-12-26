@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Raffle derby</title>
+<meta name="claude:search" content="A horse race raffle game and random name picker. Type or paste 2 to 45 entrants, set race length, then watch named horses with jockeys gallop until one champion charges from behind to win. Bright illustrated racecourse with a countdown clock, music, sounds and confetti. Also: raffle draw, prize draw, giveaway wheel alternative, horse race timer.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow+Semi+Condensed:wght@500;600;700;800&display=swap">
+<style>
+/* Race day in full sun: turf green panel, terracotta dirt, white rail, rosette red accent. One palette in both themes. */
+:root{color-scheme:light;--turf:#0d4a31;--deep:#08341f;--line:#2b6b4e;--paper:#fffdf6;--ink:#17211b;--red:#d9202e;--soft:#cfe5d6}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--turf);color:#fff;font:500 17px/1.45 "Barlow Semi Condensed","Arial Narrow",sans-serif;overflow-x:clip}
+h1,h2,.slab{font-family:"Alfa Slab One",Rockwell,Georgia,serif;font-weight:400;line-height:1.08;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;border-radius:6px;padding:8px 14px;font-weight:600;background:var(--line);color:#fff}
+button:hover{filter:brightness(1.12)}button:disabled{opacity:.5;cursor:default;filter:none}
+:focus-visible{outline:3px solid #ffe07a;outline-offset:2px}
+.go{background:var(--red)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{display:grid;grid-template-columns:minmax(0,1fr) 370px;height:100%}
+#stage{position:relative;overflow:hidden;background:#b9643c;min-height:340px}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.top{position:absolute;left:0;right:0;top:0;display:flex;gap:8px;align-items:flex-start;padding:12px;pointer-events:none}
+.top>*{pointer-events:auto}.top button{flex:none}@media(max-width:600px){.top{flex-wrap:wrap}}
+#sign{background:var(--paper);color:var(--ink);padding:9px 16px 10px;border-radius:4px;font-size:clamp(19px,2.6vw,32px);box-shadow:0 4px 0 #0003;overflow-wrap:anywhere}
+#sp{flex:1 0 0}
+#clock{flex:none;background:var(--red);color:#fff;padding:9px 14px 10px;border-radius:4px;font-size:clamp(19px,2.6vw,32px);box-shadow:0 4px 0 #0003;min-width:4.1em;text-align:center;font-variant-numeric:tabular-nums}
+#clock.hurry{background:#ffe14a;color:#17211b}
+.top button{background:#08341fe0;padding:8px 12px}
+#board{position:absolute;left:12px;right:12px;bottom:10px;background:#08341fee;border-radius:6px;padding:9px 14px 10px}
+#call{font-weight:600;font-size:clamp(16px,1.8vw,21px);line-height:1.25;min-height:1.25em}
+#bar{height:5px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:#fff}
+#stage.dense #board{bottom:auto}.dense #call{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#count{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(90px,22vw,220px);color:#fff;text-shadow:0 6px 0 #17211b;pointer-events:none}
+.racing #app{grid-template-columns:minmax(0,1fr)}.racing #panel{display:none}
+@media(max-width:900px){#app{grid-template-columns:minmax(0,1fr);height:auto}#stage{height:56vh}.racing #app,.racing #stage{height:100%}}
+#stage:fullscreen{width:100%;height:100%}
+</style>
+<main id="app">
+<section id="stage" aria-label="Race track">
+  <canvas id="cv" role="img" aria-label="Horses lined up at the starting gate, each carrying an entrant's name"></canvas>
+  <div class="top">
+    <h1 id="sign">Raffle derby</h1>
+    <div id="clock" class="slab" role="timer" aria-label="Time left" hidden></div><i id="sp"></i>
+    <button id="pause" hidden>Pause</button>
+    <button id="stop" hidden>Cancel</button>
+    <button id="mute" aria-pressed="false">Sound on</button>
+    <button id="full">Full screen</button>
+  </div>
+  <div id="count" class="slab" hidden></div>
+  <div id="board" hidden><div id="call"></div><div id="bar"><i></i></div></div>
+<style>
+#result{position:absolute;inset:0;display:grid;place-items:center;padding:16px;overflow:auto;background:#08341f99}
+.card{background:var(--paper);color:var(--ink);border-radius:8px;padding:22px clamp(18px,4vw,44px) 24px;width:min(900px,100%);text-align:center;box-shadow:0 10px 0 #0004}
+.card svg{width:150px;display:block;margin:0 auto 6px}
+#who{font-size:clamp(40px,10vw,104px);overflow-wrap:anywhere;margin:2px 0 8px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
+.card button:not(.go){background:var(--turf)}
+</style>
+  <div id="result" hidden><div class="card" role="dialog" aria-live="polite" aria-labelledby="who">
+    <svg viewBox="0 0 100 118" aria-hidden="true"><path d="M34 60 22 114l15-8 9 11 6-50zM66 60l12 54-15-8-9 11-6-50z" fill="#a51420"/><path id="ros" fill="#d9202e"/><circle cx="50" cy="42" r="26" fill="#fffdf6"/><circle cx="50" cy="42" r="22" fill="none" stroke="#d9202e" stroke-width="1.5"/><text x="50" y="51" text-anchor="middle" font-family="Alfa Slab One,Georgia,serif" font-size="23" fill="#d9202e">1st</text></svg>
+    <div id="wl" style="font-size:22px">Champion</div>
+    <h2 id="who"></h2>
+    <div class="acts"><button class="go" id="next">Next race</button><button id="copy1">Copy result</button><button id="back">Back to entries</button></div>
+  </div></div>
+</section>
+<style>
+#panel{background:var(--turf);padding:18px 18px 28px;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
+#panel h2{font-size:21px}
+label{font-weight:600;display:block}
+#panel input[type=text],select,textarea{width:100%;background:var(--paper);color:var(--ink);border:0;border-radius:6px;padding:10px 12px;min-height:44px;margin-top:4px;font-size:17px}
+textarea{height:210px;resize:vertical;line-height:1.4;display:block}
+.row{display:flex;gap:8px;flex-wrap:wrap}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hint{color:var(--soft);font-size:15px;margin:0;line-height:1.35}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px}.chk input{width:22px;height:22px;accent-color:var(--red);flex:none;margin:0}
+#start{font-size:23px;padding:13px;min-height:60px;font-weight:700}
+#log{list-style:none;margin:0;padding:0}
+#log li{border-top:1px solid var(--line);padding:9px 0;display:flex;gap:10px;align-items:center}
+#log span{flex:1;overflow-wrap:anywhere}#log small{display:block;color:var(--soft);font-size:14px}
+</style>
+<section id="panel" aria-label="Raffle setup">
+  <label>Race or prize name<input type="text" id="title" maxlength="50"></label>
+  <div>
+    <label for="names">Entries, one per line (2 to 45)</label>
+    <textarea id="names" spellcheck="false" aria-describedby="nh"></textarea>
+  </div>
+  <p class="hint" id="nh">Every name gets a horse, numbered in list order. You can paste a column from a spreadsheet.</p>
+  <div class="row"><button id="imp">Import file</button><button id="rand">45 random names</button><button id="clear">Clear</button><button id="undo" hidden>Undo</button><input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden></div>
+  <strong id="tally" aria-live="polite"></strong>
+  <button class="go" id="start">Start the race</button>
+  <div>
+    <label>Race length<select id="secs"><option value="10">10 seconds</option><option value="15">15 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="180">3 minutes</option></select></label>
+  </div>
+  <label class="chk"><input type="checkbox" id="rem">Take the champion off the list after each race</label>
+  <label class="chk" style="margin-top:-10px"><input type="checkbox" id="music">Play music during the race</label>
+  <p class="hint">Every entry runs and has the same chance. The champion is drawn at random when you press start, then comes from behind in the last 3 seconds.</p>
+  <h2>Winners</h2>
+  <p class="hint" id="none">No races run yet.</p>
+  <ul id="log"></ul>
+  <div class="row"><button id="copy2" hidden>Copy winners</button><button id="wipe" hidden>Clear winners</button></div>
+</section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='raffle-derby-1',TAU=Math.PI*2;
+const MAX=45,POOL='Andrea,Marco,Bianca,Joaquin,Tricia,Paolo,Kim,Diego,Lea,Migs,Carlo,Nina,Rafael,Jessa,Anton,Camille,Miguel,Patricia,Gab,Ella,Luis,Sofia,Enzo,Mika,Ramon,Hannah,Nico,Isabel,Jomar,Therese,Vince,Carmela,Renz,Althea,Dante,Pia,Francis,Joy,Kiko,Liza,Benjie,Trina,Oscar,Maya,Santi,Bea,Jericho,Kyla,Noel,Aira,Dennis,Faith,Gino,Rhea,Elmer,Cathy,Jayson,Marian,Troy,Denise,Allan,Grace,Bryan,Rica,Ivan,Tess,Lorenzo,Angel,Mark,Janine,Rico,Clarisse,Paul,Yna,Erwin,Monica,Felix,Sam,Arnel,Vivian,Jude,Karen,Lance,Jasmine,Edgar,Ruby,Ken,Abby,Tomas,Iris'.split(',');
+const pick45=()=>POOL.map(n=>[rnd(),n]).sort((a,b)=>a[0]-b[0]).slice(0,MAX).map(a=>a[1]).join('\n');
+const isSample=t=>{const l=t.split('\n').map(x=>x.trim()).filter(Boolean);return l.every(n=>POOL.includes(n))};
+const DEF={title:'Raffle derby',names:'',secs:'20',rem:true,music:true,mute:false,log:[]};
+let st={...DEF},undo=null,race=null,mode='idle',ents=[];
+const clamp=(a,b,c)=>Math.max(b,Math.min(c,a)),ord=n=>n+(['th','st','nd','rd'][n%100>10&&n%100<14?0:n%10]||'th');
+
+/* ---------- entries and the draw ---------- */
+const rnd=()=>{const a=new Uint32Array(2);crypto.getRandomValues(a);return (a[0]*2097152+(a[1]>>>11)+1)/9007199254740994};
+// One line is one entry and one horse. The horse's number is its place in the list.
+const parse=txt=>txt.split(/\r?\n/).map(l=>l.trim().replace(/\s+/g,' ')).filter(Boolean).map((name,i)=>({name,no:i+1}));
+// Finishing order: every entry gets a random key, so all orders are equally likely.
+const draw=list=>list.map(e=>({...e,k:rnd()})).sort((a,b)=>a.k-b.k);
+
+/* ---------- sound ---------- */
+let ac,master,crowd,nb;
+function audio(){
+  if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+    master=ac.createGain();const lim=ac.createDynamicsCompressor();lim.threshold.value=-4;lim.ratio.value=16;lim.attack.value=.002;const outg=ac.createGain();outg.gain.value=.78;master.connect(lim).connect(outg).connect(ac.destination);
+    nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    const s=ac.createBufferSource(),f=ac.createBiquadFilter();s.buffer=nb;s.loop=true;f.type='bandpass';f.frequency.value=900;f.Q.value=.6;
+    crowd=ac.createGain();crowd.gain.value=0;s.connect(f).connect(crowd).connect(master);s.start();}
+  ac.resume?.().catch?.(()=>{});master.gain.value=st.mute?0:.8;
+}
+const roar=(v,t=.6)=>ac&&crowd.gain.setTargetAtTime(v,ac.currentTime,t);
+function tone(f,at,len,type='sawtooth',vol=.12){if(!ac)return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain(),l=ac.createBiquadFilter();
+  o.type=type;o.frequency.value=f;l.type='lowpass';l.frequency.value=f*4;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.setValueAtTime(vol*.8,t+len*.6);g.gain.exponentialRampToValueAtTime(.001,t+len);
+  o.connect(l).connect(g).connect(master);o.start(t);o.stop(t+len+.05)}
+const fanfare=()=>[[392,0,.16],[523,.18,.16],[659,.36,.16],[784,.54,.34],[659,.9,.16],[784,1.08,.7]].forEach(n=>tone(...n));
+const cheer=()=>{[[523,0,.18],[659,.16,.18],[784,.32,.18],[1047,.48,.8]].forEach(n=>tone(...n));roar(.5,.1)};
+const bell=()=>{for(let i=0;i<7;i++){tone(1900,i*.09,.16,'square',.05);tone(2850,i*.09,.12,'sine',.05)}};
+/* Music: an original gallop in A minor. The tempo is fitted to the race length so that the last bar ends
+   on the finish line, where it resolves into C major. Layers join as the race goes on. */
+const hz=m=>440*2**((m-69)/12),CH={0:[57,60,64],3:[55,60,64],2:[53,57,60],1:[55,59,62]},ROOT={0:33,3:36,2:29,1:31};
+function newMusic(secs){
+  if(!ac||st.music===false)return null;const bars=Math.max(4,Math.round(secs/1.6)),out=ac.createDynamicsCompressor(),bus=ac.createGain();
+  out.threshold.value=-16;out.ratio.value=5;out.attack.value=.004;out.release.value=.16;bus.gain.value=.62;bus.connect(out).connect(master);
+  return{bars,n:bars*16,st:secs/bars/16,secs,k:0,bus,out,a0:null};
+}
+const stopMusic=(m,t=.15)=>{if(!m||!ac)return;m.bus.gain.setTargetAtTime(0,ac.currentTime,t);setTimeout(()=>m.out.disconnect(),t*8000)};
+function osc(m,t,f,len,vol,{type='sawtooth',lp=2400,lp2=lp*.4,det=0,to=0,att=.006}={}){
+  const g=ac.createGain(),l=ac.createBiquadFilter();l.type='lowpass';l.frequency.setValueAtTime(lp,t);l.frequency.exponentialRampToValueAtTime(lp2,t+len);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.setValueAtTime(vol,t+Math.max(att,len*.55));g.gain.linearRampToValueAtTime(0,t+len);l.connect(g).connect(m.bus);
+  for(const d of det?[-det,det]:[0]){const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+len);o.detune.value=d;o.connect(l);o.start(t);o.stop(t+len+.02)}
+}
+function hiss(m,t,len,vol,type,f,f2=f,rise=false){
+  const b=ac.createBufferSource(),l=ac.createBiquadFilter(),g=ac.createGain();b.buffer=nb;b.loop=true;l.type=type;l.frequency.setValueAtTime(f,t);l.frequency.exponentialRampToValueAtTime(f2,t+len);
+  if(rise){g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(vol,t+len);g.gain.linearRampToValueAtTime(0,t+len+.01)}else{g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len)}
+  b.connect(l).connect(g).connect(m.bus);b.start(t,Math.random());b.stop(t+len+.03);
+}
+const kick=(m,t,v=.8)=>osc(m,t,150,.2,v,{type:'sine',lp:900,lp2:300,to:42,att:.002});
+const snare=(m,t,v=.4)=>{hiss(m,t,.15,v,'bandpass',1900,1300);osc(m,t,210,.09,v*.5,{type:'triangle',to:150,att:.002})};
+const brass=(m,t,n,len,v)=>osc(m,t,hz(n),len,v,{det:9,lp:3600,lp2:900,att:.014});
+function playStep(m,k,t){
+  const bar=k>>4,s=k%16,p=k/m.n,left=m.bars-bar,ch=CH[left%4],rt=ROOT[left%4],end=(m.n-k)*m.st,fin=end<=3.02,full=p>.55||bar>>2&1,S=m.st;
+  // gallop: long, short-short under everything
+  if(s%4!=1)osc(m,t,hz(rt+(s%8==6?12:0)),S*(s%4?.9:1.7),s%4?.2:.27,{lp:fin?1500:500+700*p,lp2:180});
+  if(s%4==0)kick(m,t,fin?.9:.75);
+  if(s%2==0)hiss(m,t,.045,s%4==2?.15:.07,'highpass',7500);else if(full)hiss(m,t,.03,.05,'highpass',8500);
+  if(p>.12&&s%8==4&&end>1.7)snare(m,t,.36+.12*p);
+  if(s==0)ch.forEach(n=>osc(m,t,hz(n),S*16,.035+.03*p,{det:12,lp:900+1500*p,lp2:800+1200*p,att:.09}));
+  // melody, up an octave once the race is well under way
+  if(full&&!fin){const i=[0,3,6,8,11,14].indexOf(s);if(i>=0){const q=[...ch,ch[0]+12],a=(bar%2?[1,2,3,2,1,2]:[0,1,2,3,2,3])[i];brass(m,t,q[a]+(p>.55?12:0),S*2.6,.085+.03*p)}}
+  else if(!fin&&s%2==0){const q=ch[[0,1,2,1][s/2%4]]+12;osc(m,t,hz(q),S*1.4,.07,{type:'square',lp:1500,lp2:500})}
+  // last three seconds: the champion's charge
+  if(fin){
+    if(!m.rise){m.rise=true;hiss(m,t,end,.34,'bandpass',500,7000,true);osc(m,t,110,end,.09,{det:16,lp:900,lp2:6000,to:440,att:end*.5})}
+    const c=1-end/3;brass(m,t,ch[k%3]+12+(c>.5?12:0),S*.95,.09+.06*c);
+    if(end<=1.7)snare(m,t,.14+.34*(1-end/1.7));else if(s%4==2)snare(m,t,.3);
+  }
+}
+function climax(m,t){
+  const b=m.st*4,hit=(at,ns,len,v)=>{ns.forEach(n=>brass(m,t+at,n,len,v));kick(m,t+at,1);snare(m,t+at,.4)};
+  osc(m,t,95,1.3,.9,{type:'sine',lp:600,lp2:200,to:30,att:.002});hiss(m,t,2.6,.5,'highpass',4200,2500);
+  hit(0,[48,60,64,67,72,76],b*1.4,.12);hit(b*1.5,[53,65,69,72,77],b*.45,.11);hit(b*2,[53,65,69,72,81],b*.9,.12);hit(b*3,[55,67,71,74,83],b*.9,.12);
+  hit(b*4,[48,60,64,67,72,79,84],b*4,.12);hiss(m,t+b*4,2.4,.42,'highpass',4200,2500);osc(m,t+b*4,hz(24),b*4,.5,{lp:500,lp2:120});
+  for(let i=0;i<4;i++){osc(m,t+i*b,hz([36,29,29,31][i]),b*.9,.26,{lp:900,lp2:200});if(i)kick(m,t+i*b,.8)}
+  for(let i=0;i<8;i++)snare(m,t+b*3+i*b/8,.1+.035*i);
+  [72,76,79,84,88,91,96].forEach((n,i)=>osc(m,t+b*4+i*b/8,hz(n),.5,.07,{type:'triangle',lp:6000,lp2:2500}));
+}
+function score(R){const m=R.mu,now=ac.currentTime;if(m.a0===null||Math.abs(m.a0+R.t-now)>.045)m.a0=now-R.t+.02;
+  while(m.k<m.n&&m.k*m.st<R.t+.14){const t=m.a0+m.k*m.st;if(t>now-.05)playStep(m,m.k,Math.max(t,now));m.k++}
+  if(m.k>=m.n&&!m.end&&m.secs<R.t+.14){m.end=true;climax(m,Math.max(now,m.a0+m.secs))}
+}
+function hoof(v){if(!ac)return;const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nb;f.type='lowpass';f.frequency.value=190+Math.random()*120;
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.09);s.connect(f).connect(g).connect(master);s.start(t,Math.random());s.stop(t+.1)}
+
+/* ---------- picture ---------- */
+const cv=$('cv'),c=cv.getContext('2d');let W=800,H=500,stand;
+const COAT=[['#a4582c','#6f3417','#1d120d'],['#6b3a20','#3f1f10','#140c08'],['#c98d4a','#94602a','#f3e2bd'],['#3b3130','#1d1717','#0c0909'],['#d5d3ce','#9a9993','#77756f'],['#8a3f1d','#5a2410','#8a3f1d']];
+const SILK=[['#d9202e','#fff'],['#1857c4','#ffd21f'],['#ffd21f','#17211b'],['#fff','#1857c4'],['#17a05a','#fff'],['#f07818','#17211b'],['#e85aa5','#fff'],['#18b5c9','#d9202e'],['#6a35b0','#ffd21f'],['#17211b','#e85aa5'],['#8fd14a','#6a35b0'],['#a5141f','#ffd21f'],['#8ac6f5','#17211b'],['#fff','#d9202e'],['#0c6b46','#ffd21f'],['#ffab8a','#1857c4'],['#40404a','#8fd14a'],['#ffd21f','#d9202e'],['#c9a7f0','#17211b'],['#1857c4','#fff']];
+const grads=COAT.map(k=>{const g=c.createLinearGradient(0,-72,0,-26);g.addColorStop(0,k[0]);g.addColorStop(.45,k[0]);g.addColorStop(1,k[1]);return g});
+
+function limb(x,y,segs,col,hoofc){ // tapered jointed leg; each seg = [length, angle, width at top, width at bottom]
+  c.fillStyle=col;
+  for(const [l,a,w1,w2] of segs){const x2=x+Math.sin(a)*l,y2=y+Math.cos(a)*l,nx=Math.cos(a),ny=-Math.sin(a);
+    c.beginPath();c.moveTo(x-nx*w1/2,y-ny*w1/2);c.lineTo(x2-nx*w2/2,y2-ny*w2/2);c.lineTo(x2+nx*w2/2,y2+ny*w2/2);c.lineTo(x+nx*w1/2,y+ny*w1/2);c.fill();
+    c.beginPath();c.arc(x2,y2,w2/2,0,TAU);c.fill();x=x2;y=y2}
+  const a=segs[segs.length-1][1];c.save();c.translate(x,y);c.rotate(-a*.8);c.fillStyle=hoofc;c.beginPath();c.moveTo(-2,-1);c.lineTo(2,-1);c.lineTo(4,3.4);c.lineTo(-2.6,3.4);c.fill();c.restore();
+}
+const fore=(ph,a,x,col,h)=>{const s=Math.sin(ph)*a,f=Math.max(0,Math.cos(ph))*a,u=.04+.1*a+.85*s+.25*f;limb(x,-38+f*2,[[17,u,9,5],[14,u-1.5*f-.08*a,4.6,3.4],[4,u-1.7*f+.2,3.4,3]],col,h)};
+const hind=(ph,a,x,col,h)=>{const s=Math.sin(ph)*a,f=Math.max(0,Math.cos(ph))*a;limb(x,-41,[[12,.45+.35*s,15,10],[14,-.5+.75*s+.15*f,9,5],[12.5,.1+.8*s-.85*f,4.6,3.6],[3,.3+.8*s-.9*f,3.6,3]],col,h)};
+function horse(x,y,s,i,ph,a,num){
+  const [base,dark,hair]=COAT[(i*7+i%3)%6],g=grads[(i*7+i%3)%6],[k1,k2]=SILK[i%20],hf='#2a211c';
+  c.save();c.translate(x-58*s,y);c.scale(s,s);
+  c.fillStyle='#4b1f1040';c.beginPath();c.ellipse(-2,1.5,42,4.5,0,0,TAU);c.fill();
+  const bob=Math.sin(ph+.6)*2.2*a;c.translate(0,bob*.5);
+  fore(ph+2.5,a,18,dark,hf);hind(ph-.55,a,-27,dark,hf);
+  c.rotate(Math.sin(ph+1.9)*.045*a);
+  const w=Math.sin(ph*1)*5*a;c.fillStyle=hair;c.beginPath();c.moveTo(-34,-50); // tail
+  c.bezierCurveTo(-44-10*a,-54,-46-12*a,-40-10*a+w,-45-24*a,-20-22*a+w);c.bezierCurveTo(-40-10*a,-26-10*a+w*.4,-38,-34,-34,-43);c.fill();
+  c.fillStyle=g;c.beginPath();c.moveTo(-36,-44); // body, neck and head as one form
+  c.bezierCurveTo(-36,-52,-28,-55,-20,-53);c.bezierCurveTo(-10,-50,0,-49.5,10,-53);c.bezierCurveTo(20,-57,28,-67,37,-72);
+  c.lineTo(38,-77);c.lineTo(41,-72.5);c.bezierCurveTo(46,-71,52,-64,57,-58.5);c.bezierCurveTo(59,-55.5,57,-52.5,53.5,-53);c.bezierCurveTo(49,-54,46,-57,42,-57.5);
+  c.bezierCurveTo(36,-55,31,-46,29,-40);c.bezierCurveTo(27,-32,19,-28,9,-27.5);c.bezierCurveTo(-4,-27,-14,-32,-22,-32);c.bezierCurveTo(-31,-31,-36,-36,-36,-44);c.fill();
+  c.strokeStyle='#ffffff40';c.lineWidth=1.3;c.beginPath();c.moveTo(-33,-49);c.bezierCurveTo(-28,-54,-22,-52.4,-16,-51);c.stroke();
+  c.fillStyle=hair;c.beginPath();c.moveTo(39,-74); // mane
+  c.bezierCurveTo(30,-74-3*a,20,-63-4*a+w*.3,9,-54-2*a);c.bezierCurveTo(16,-52,26,-56,33,-66);c.fill();
+  c.fillStyle='#120b08';c.beginPath();c.arc(46.5,-66,1.25,0,TAU);c.fill();c.beginPath();c.arc(55.5,-56.6,.8,0,TAU);c.fill();
+  c.strokeStyle=k1;c.lineWidth=1.4;c.beginPath();c.moveTo(42,-72);c.lineTo(44,-58);c.moveTo(51.5,-64);c.lineTo(49.5,-54.5);c.lineTo(42.6,-65);c.stroke();
+  c.fillStyle=base;fore(ph+3.1,a,21,base,hf);hind(ph,a,-25,base,hf);
+  c.fillStyle='#fffdf6';c.beginPath();c.roundRect(-11,-51.5,17,16,1.5);c.fill(); // number cloth
+  c.fillStyle='#17211b';c.font='700 12px "Barlow Semi Condensed",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(num,-2.5,-43);
+  const j=Math.sin(ph+2.2)*1.6*a; // jockey
+  c.translate(0,j);
+  c.lineCap=c.lineJoin='round';c.strokeStyle='#fffdf6';c.lineWidth=6;c.beginPath();c.moveTo(-2,-62);c.lineTo(9,-56);c.lineTo(5,-49);c.stroke();
+  c.strokeStyle='#17211b';c.lineWidth=4.6;c.beginPath();c.moveTo(6,-50);c.lineTo(3,-41);c.lineTo(8,-40);c.stroke();
+  c.fillStyle=k1;c.beginPath();c.moveTo(-7,-62);c.bezierCurveTo(-7,-71,6,-78,17,-76);c.bezierCurveTo(22,-74,21,-67,16,-65);c.bezierCurveTo(9,-61,2,-58,-3,-58);c.closePath();c.fill();
+  c.fillStyle=k2;c.beginPath();if(i%3==0){c.moveTo(0,-71.5);c.lineTo(5,-74);c.lineTo(9,-62);c.lineTo(4,-60);}else if(i%3==1){c.arc(6,-67.5,3.7,0,TAU)}else{c.moveTo(-7,-64);c.lineTo(20,-73);c.lineTo(20,-69);c.lineTo(-5,-59.5)}c.fill();
+  c.strokeStyle=k1;c.lineWidth=4.4;c.beginPath();c.moveTo(16,-71);c.lineTo(20,-62);c.lineTo(29,-62);c.stroke();
+  c.fillStyle='#d99a6c';c.beginPath();c.arc(24,-77,4.4,0,TAU);c.fill();c.beginPath();c.arc(30,-62,2,0,TAU);c.fill();
+  c.fillStyle=i%3==1?k1:k2;c.beginPath();c.arc(23,-79,5.6,Math.PI*.93,TAU*1.0);c.lineTo(32,-78);c.lineTo(17.5,-77);c.fill();
+  c.restore();
+}
+
+// Grandstand tile, drawn once per size
+function makeStand(){
+  const h=Math.max(50,Q*(dense?.2:.27)),w=Math.round(h*3.6),k=Math.min(devicePixelRatio||1,2),t=document.createElement('canvas');t.width=w*k;t.height=h*k;t.w=w;t.h=h;
+  const g=t.getContext('2d');g.scale(k,k);const u=h/100;g.scale(u,u); // 360 x 100
+  let z=11;const r=()=>(z=(z*16807)%2147483647)/2147483647;
+  // trees between stands
+  for(let i=0;i<9;i++){const x=246+i*14,y=70+r()*10,q=13+r()*8;g.fillStyle='#1f7a45';g.beginPath();g.arc(x,y,q,0,TAU);g.fill();g.fillStyle='#3a9b58';g.beginPath();g.arc(x-q*.25,y-q*.3,q*.62,0,TAU);g.fill()}
+  g.fillStyle='#195f38';g.fillRect(238,82,122,18);
+  g.fillStyle='#f3ead6';g.fillRect(10,34,226,66);g.fillStyle='#d9cbb0';g.fillRect(190,34,46,66);
+  const P=['#d9202e','#ffd21f','#fff','#1857c4','#e85aa5','#17211b','#f07818','#8ac6f5'],S=['#e8b48c','#b97a4e','#8a5533','#f2cba8'];
+  for(let q=0;q<5;q++){const y=44+q*9.4;g.fillStyle=q%2?'#8d4b33':'#a35a3e';g.fillRect(14,y,218,9.4);
+    for(let x=18;x<230;x+=5.2){if(r()<.12)continue;const px=x+r()*1.6,py=y+3+r()*1.4;g.fillStyle=P[r()*8|0];g.fillRect(px-1.8,py+1.2,3.8,5);g.fillStyle=S[r()*4|0];g.beginPath();g.arc(px,py,1.6,0,TAU);g.fill()}}
+  g.fillStyle='#fffdf6';g.fillRect(10,91,226,9);g.fillStyle='#d9202e';g.fillRect(10,91,226,2);
+  for(let x=14;x<236;x+=43.4){g.fillStyle='#fffdf6';g.fillRect(x-1.2,30,2.4,64)}
+  g.fillStyle='#17633f';g.beginPath();g.moveTo(0,34);g.lineTo(14,17);g.lineTo(232,17);g.lineTo(246,34);g.fill();g.fillStyle='#0d4a31';g.fillRect(0,34,246,4);
+  for(const x of [40,123,206]){g.fillStyle='#fffdf6';g.fillRect(x-.6,1,1.2,17);g.fillStyle=x==123?'#ffd21f':'#d9202e';g.beginPath();g.moveTo(x,1);g.quadraticCurveTo(x+7,-1,x+14,4);g.quadraticCurveTo(x+7,7,x,9);g.fill()}
+  for(let x=2;x<244;x+=8){g.fillStyle=(x/8|0)%2?'#fffdf6':'#d9202e';g.beginPath();g.moveTo(x,38);g.lineTo(x+7,38);g.lineTo(x+3.5,43);g.fill()}
+  stand=t;
+}
+let Q=500,dense=false,tags=[],tagW=0;
+const face=z=>`800 ${z}px "Barlow Semi Condensed","Arial Narrow",sans-serif`;
+function layout(){
+  const f=race?race.f:idleField(),n=f.length,bd=$('board');dense=H>W*1.1||n>20;$('stage').classList.toggle('dense',dense);
+  bd.style.cssText='';let head=document.querySelector('.top').offsetHeight;
+  if(dense){ // commentary sits between the title and the buttons when there is room, else below them
+    const q=$('clock').hidden?$('sign'):$('clock'),l=q.offsetLeft+q.offsetWidth+12,b=[$('pause'),$('mute')].find(x=>!x.hidden),w=b.offsetLeft-12-l;
+    if(W>900&&w>300){bd.style.top='12px';bd.style.left=l+'px';bd.style.right=(W-b.offsetLeft+12)+'px';head=Math.max(head,78)}
+    else{bd.style.top=head+'px';if(race)head+=64}}
+  Q=dense?Math.min(H,(head+42)/.37):H;
+  // name tags: as large as the lane allows; long names shrink a little before they are cut
+  const g=geo(Math.max(n,1)),mx=W*(W<600?.42:.36);tagW=0;
+  tags=f.map(e=>{let z=g.fs,s=e.name;c.font=face(z);const nw=c.measureText('45').width*.8+z*.36;let w=c.measureText(s).width;
+    if(w>mx-nw){z=Math.max(Math.min(z,18),z*(mx-nw)/w*.99);c.font=face(z);let q=s.length;while(q>4&&c.measureText(s).width>mx-nw){q--;const k=Math.min(4,q>>1);s=e.name.slice(0,q-k).trimEnd()+'…'+e.name.slice(-k)}w=c.measureText(s).width}
+    const o={s,z,nw,w:nw+w+g.fs*.4};tagW=Math.max(tagW,o.w);return o});
+}
+function size(){const r=$('stage').getBoundingClientRect(),k=Math.min(devicePixelRatio||1,2);W=Math.max(200,r.width);H=Math.max(200,r.height);cv.width=W*k;cv.height=H*k;c.setTransform(k,0,0,k,0,0);layout();makeStand();if(mode!='run')paint(0)}
+const tile=(x,w,f)=>{for(let a=-(((x%w)+w)%w);a<W;a+=w)f(a)};
+
+function geo(n){
+  const top=Q*.37,bot=H-(dense?13:mode=='idle'?H*.07:Math.max(92,H*.13)),lh=(bot-clamp(H*.03,10,22)-top)/n;
+  let h=clamp(lh*1.75,24,H*.27),s=Math.min(h/80,W*.27/100);
+  const L=100*s,fs=clamp(lh*.94,9,W*.075),S=Math.min(W*.78,L*1.17+tagW+14);
+  return{top,bot,lh,s,L,fs,S,v:Math.max(3.2*L,.55*W)};
+}
+function paint(t){
+  const f=race?race.f:idleField(),n=Math.max(f.length,1),g=geo(n),cam=race?race.cam:0;
+  // sky, clouds, stand
+  let q=c.createLinearGradient(0,0,0,Q*.36);q.addColorStop(0,'#2f9fe0');q.addColorStop(1,'#d6f1f7');c.fillStyle=q;c.fillRect(0,0,W,Q*.4);
+  c.fillStyle='#ffffffd9';const cu=Q*.05;tile(cam*.04+40,Math.max(W*.6,420),x=>{for(const [a,b,r] of [[0,0,1],[1.1,-.45,1.3],[2.4,-.1,1],[1.2,.25,1.1]]){c.beginPath();c.arc(x+150+a*cu,Q*.13+b*cu,r*cu*.8,0,TAU);c.fill()}});
+  c.fillStyle='#86c4a4';c.beginPath();c.moveTo(0,Q*.34);for(let x=0;x<=W+20;x+=20)c.lineTo(x,Q*.25+Math.sin((x+cam*.08)/130)*Q*.022+Math.sin((x+cam*.08)/57)*Q*.008);c.lineTo(W+20,Q*.34);c.fill();
+  tile(cam*.22,stand.w,x=>c.drawImage(stand,x,Q*.325-stand.h,stand.w,stand.h));
+  // turf and dirt
+  c.fillStyle='#2f9a4f';c.fillRect(0,Q*.32,W,H);c.fillStyle='#3cac5b';const sw=Q*.16;tile(cam*.7,sw*2,x=>{c.beginPath();c.moveTo(x,Q*.32);c.lineTo(x+sw,Q*.32);c.lineTo(x+sw-18,g.top);c.lineTo(x-18,g.top);c.fill()});
+  q=c.createLinearGradient(0,g.top,0,g.bot);q.addColorStop(0,'#c9744a');q.addColorStop(1,'#b05a34');c.fillStyle=q;c.fillRect(0,g.top,W,g.bot-g.top+6);
+  c.strokeStyle='#8d432633';c.lineWidth=1.5;for(let i=1;i<n;i++){const y=g.top+i*g.lh;c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke()}
+  c.fillStyle='#8d432655';tile(cam,170,x=>{for(let i=0;i<14;i++){c.beginPath();c.ellipse(x+(i*61)%170,g.top+((i*37)%97)/97*(g.bot-g.top),5+i%4*2,1.4,0,0,TAU);c.fill()}});
+  const rail=(y,h)=>{c.fillStyle='#0003';c.fillRect(0,y+2,W,3);c.fillStyle='#fffdf6';tile(cam,h*5,x=>c.fillRect(x,y-h,h*.17,h+2));c.fillRect(0,y-h,W,h*.24);c.fillStyle='#d8d2c2';c.fillRect(0,y-h+h*.18,W,h*.07)};
+  rail(g.top,clamp(Q*.035,12,26));
+  // finish line
+  const D=race?g.v*race.T:1e9,fx=g.S+D-cam;
+  if(fx<W+60){const z=clamp(Q*.02,7,14);for(let y=g.top,i=0;y<g.bot+4;y+=z,i++)for(let k=0;k<3;k++){c.fillStyle=(i+k)%2?'#17211b':'#fffdf6';c.fillRect(fx+k*z,y,z,Math.min(z,g.bot+4-y))}
+    const ph=Q*.17;c.fillStyle='#fffdf6';c.fillRect(fx+z,g.top-ph,5,ph);c.fillStyle='#d9202e';c.beginPath();c.arc(fx+z+2.5,g.top-ph,Q*.035,0,TAU);c.fill();c.fillStyle='#fffdf6';c.beginPath();c.arc(fx+z+2.5,g.top-ph,Q*.02,0,TAU);c.fill()}
+  // horses
+  const open=race&&mode!='count'?clamp(race.t*4,0,1):0  ;const at=[];
+  f.forEach((e,i)=>{const p=race?race.p[i]:0,y=g.top+(i+.88)*g.lh,x=g.S+p-cam,gx=g.S-cam,bh=80*g.s;
+    if(gx>-20){c.fillStyle='#e9e4d6';c.fillRect(gx-g.L*1.2,y-bh*.36,g.L*1.26,bh*.05);c.fillRect(gx-g.L*1.2,y-bh*.62,g.L*1.26,bh*.05);c.fillRect(gx-g.L*1.2,y-bh*.66,bh*.05,bh*.68)}
+    const a=race&&mode!='count'?clamp(race.t*1.6,0,1):0;
+    if(a&&x>-60)for(let k=0;k<4;k++){const u=((race.ph[i]/TAU+k/4)%1);c.fillStyle=`rgba(238,196,160,${.55*(1-u)*a})`;c.beginPath();c.ellipse(x-g.L*(.88+u*.5),y-u*bh*.16,g.L*(.03+u*.09),g.L*(.02+u*.055),0,0,TAU);c.fill()}
+    if(x<W+g.L*1.4)horse(x,y,g.s,e.c,race?race.ph[i]:0,a,i+1);
+    if(gx>-20){c.fillStyle='#17633f';c.fillRect(gx+g.L*.05,y-bh*.72,bh*.06,bh*.74);const dw=g.L*.12*open;c.fillStyle='#d9202e';c.fillRect(gx+g.L*.05,y-bh*.6,bh*.06+dw,bh*.36*(1-open*.5))}
+    at.push([x-g.L*1.17,y])});
+  // names
+  c.textBaseline='middle';const hot=race&&race.kick?race.champ:-1;at.map((q,i)=>[...q,i]).sort((a,b)=>(a[2]==hot)-(b[2]==hot)).forEach(([x,y,i])=>{const t=tags[i];if(!t||x>W+30)return;
+    const h=Math.min(g.fs*1.06,g.lh-1),bx=Math.max(4,x-t.w),ly=y-g.lh*.38,[k1,k2]=SILK[f[i].c%20];
+    c.fillStyle='#17211b';c.fillRect(bx-1,ly-h/2-1,t.w+2,h+2);c.fillStyle=race&&race.won&&i==race.champ?'#ffe14a':'#fff';c.fillRect(bx,ly-h/2,t.w,h);c.fillStyle=k1;c.fillRect(bx,ly-h/2,t.nw,h);
+    c.textAlign='center';c.fillStyle=k2;c.font=face(g.fs*.8);c.fillText(f[i].no,bx+t.nw/2,ly+g.fs*.04);
+    c.textAlign='left';c.fillStyle='#000';c.font=face(t.z);c.fillText(t.s,bx+t.nw+g.fs*.2,ly+t.z*.04)});
+  c.fillStyle='#2f9a4f';c.fillRect(0,g.bot+4,W,H);rail(g.bot+(dense?9:clamp(H*.025,9,18)),dense?18:clamp(H*.05,16,34));
+  if(bits.length)for(const b of bits){c.save();c.translate(b.x,b.y);c.rotate(b.r);c.fillStyle=b.c;c.fillRect(-b.s/2,-b.s/4,b.s,b.s/2);c.restore()}
+  return g;
+}
+let bits=[];
+const idleField=()=>ents.slice(0,MAX).map((e,i)=>({...e,c:i}));
+
+/* ---------- race ---------- */
+const LEAD=.36,SLOW=.4,KICK=2.4; // KICK: race-clock seconds that fill the last 3 real seconds (the final SLOW runs at 0.4 speed)
+const ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+const CALL={
+  off:['And they’re off!','The gates fly open!'],
+  lead:['{a} leads, with {b} close behind.','{a} sets the pace. {b} is chasing.','It’s {a} by a neck from {b}.','{b} is tucked in behind {a}.','{a} and {b}, stride for stride!'],
+  change:['{a} takes the lead!','Here comes {a}, into first!','{a} sweeps past the field!','New leader: {a}!'],
+  rear:['{z} has work to do at the back.','Don’t count out {z} just yet.'],
+  kick:['Look at {a}, charging from behind!','Here comes {a}, flying from the back!'],
+  pass:['{a} storms into the lead!','{a} blows past them all!'],
+  home:['Into the home stretch, {a} leads {b}!','The line is in sight! {a} from {b}!']};
+const say=(k,v={})=>{const l=CALL[k];$('call').textContent=l[Math.random()*l.length|0].replace(/\{(.)\}/g,(_,q)=>v[q]||'')};
+function tick(left){ // whole seconds, then tenths for the last ten
+  left=Math.max(0,left);const u=left>10?Math.ceil(left):left,m=Math.floor(u/60);
+  $('clock').textContent=left>10?m+':'+String(u%60).padStart(2,'0'):left.toFixed(1);$('clock').classList.toggle('hurry',left<=3);
+}
+let timers=[];const later=(f,ms)=>timers.push(setTimeout(f,ms));
+function ui(){
+  const on=mode!='idle';document.body.classList.toggle('racing',on);
+  $('pause').hidden=!(mode=='run'||mode=='paused');$('pause').textContent=mode=='paused'?'Resume':'Pause';
+  $('stop').hidden=!(on&&mode!='done');$('board').hidden=!on||mode=='done'||mode=='count';$('result').hidden=mode!='done';$('count').hidden=mode!='count';$('clock').hidden=!on||mode=='done';if(mode=='count')tick(race?race.secs:0);
+}
+function start(){
+  if(mode!='idle'&&mode!='done')return;refresh();if(ents.length<2||ents.length>MAX)return;
+  stopMusic(race?.mu);audio();bits=[];timers.forEach(clearTimeout);timers=[];
+  const order=draw(ents),n=order.length,T=+st.secs-1.1;
+  const f=order.map((e,r)=>({...e,r})).sort((a,b)=>a.no-b.no).map((e,i)=>({...e,c:i}));
+  // the champion crosses at T; everyone else reaches the line at least LEAD seconds later, close together
+  const gap=[0];let sum=0;for(let r=1;r<n;r++){gap.push(sum);sum+=.5+Math.random()}
+  const top=gap[n-1]||1,tot=Math.min(.5,.12*(n-2));
+  const mot=f.map(e=>{const per=()=>Math.max(6,T/(1+Math.random()*2.2));return{champ:e.r==0,back:n<8?.02+Math.random()*.12:-.1+Math.random()*.22,Ti:e.r?T+LEAD+gap[e.r]/top*tot:T,w:[per(),per()],o:[Math.random()*TAU,Math.random()*TAU]}});
+  race={f,order,secs:+st.secs,T,tot,mot,champ:f.findIndex(e=>e.r==0),t:0,tau:0,cam:0,p:f.map(()=>0),ph:f.map(()=>Math.random()*TAU),say:0,lead:-1,hoof:0,home:false};
+  mode='count';ui();size();fanfare();roar(.06);
+  [3,2,1].forEach((d,i)=>later(()=>{$('count').textContent=d;tone(520,0,.18,'square',.06)},1300+i*750));$('count').textContent='';
+  later(()=>{mode='run';race.mu=newMusic(race.secs);ui();size();bell();roar(.14);say('off');last=performance.now();requestAnimationFrame(frame)},1300+2250);
+}
+let last=0;
+function frame(now){
+  if(mode!='run')return;const dt=clamp((now-last)/1000,0,.05);last=now;step(dt);if(mode=='run')requestAnimationFrame(frame);
+}
+function step(dt){
+  const R=race;const slow=R.tau>R.T-SLOW&&R.tau<R.T+.3?.4:1,was=R.t;R.t+=dt;R.tau+=dt*Math.min(1,(was+R.t)/2)*slow;
+  const g=geo(R.f.length),D=g.v*R.T,tau=R.tau;
+  R.p=R.mot.map((m,i)=>{const u=tau/m.Ti;R.ph[i]+=dt*slow*Math.min(1,R.t+.3)*(14.5+i%5*.35);
+    if(u>=1)return D+g.v*1.6*(1-Math.exp(-(tau-m.Ti)/1.6));
+    const env=Math.min(1,u*5,(1-u)*4),e=env*env*(3-2*env),z=.6*Math.sin(tau*TAU/m.w[0]+m.o[0])+.4*Math.sin(tau*TAU/m.w[1]*1.3+m.o[1]);
+    // champion: drops back early, sits behind the pack, then surges to the line
+    if(m.champ)return Math.max(R.p[i]||0,D*u+z*e*W*.05-(W*m.back+(LEAD+R.tot*.5)*g.v)*ease(tau/(R.T*.4))*(1-ease((tau-R.T+KICK)/KICK)));
+    return Math.max(R.p[i]||0,D*u+z*e*W*.2)});
+  const o=R.p.map((p,i)=>i).sort((a,b)=>R.p[b]-R.p[a]),lx=R.p[o[0]];
+  const tgt=clamp(lx+g.S-W*.68,0,D+g.S-W*.8);R.cam+=(tgt-R.cam)*(1-Math.exp(-6*dt));
+  R.hoof-=dt*slow;if(R.hoof<0){hoof(R.mu?.32:.5);R.hoof=[.07,.07,.07,.15][(R.hk=(R.hk||0)+1)%4]}
+  const nm=k=>R.f[o[k]].name,ch=R.f[R.champ].name;
+  if(tau>R.T-4.6&&!R.home){R.home=true;roar(.3,1.5);say('home',{a:nm(0),b:nm(1)})}
+  if(tau>R.T-KICK+.45&&!R.kick){R.kick=true;roar(.45,.8);say('kick',{a:ch})}
+  if(R.kick&&!R.pass&&o[0]==R.champ&&tau<R.T){R.pass=true;say('pass',{a:ch})}
+  if(!R.home&&R.t>R.say&&R.t>1.8){say(o[0]!=R.lead?'change':Math.random()<.2&&o.length>3?'rear':'lead',{a:nm(0),b:nm(1),z:nm(o.length-1)});R.lead=o[0];R.say=R.t+2.6}
+  tick(R.won?0:R.secs-R.t);if(R.mu)score(R);
+  $('bar').firstChild.style.width=clamp(lx/D*100,0,100)+'%';
+  if(tau>=R.T&&!R.won){R.won=true;$('call').textContent=R.order[0].name+' is the champion!';R.mu?roar(.5,.1):cheer()}
+  paint(dt);
+  if(tau>Math.max(...R.mot.map(m=>m.Ti))+.9)finish();
+}
+function finish(){
+  const R=race,w=[R.order[0]];mode='done';roar(.05,1.8);
+  const lines=w.map(e=>e.name);
+  st.log.unshift({t:st.title.trim()||'Raffle derby',at:Date.now(),w:w.map(e=>e.name),lines,off:st.rem});
+  if(st.rem){const gone=new Set(w.map(e=>e.no));st.names=ents.filter(e=>!gone.has(e.no)).map(e=>e.name).join('\n');$('names').value=st.names;undo=null}
+  $('wl').textContent='Champion of '+(st.title.trim()||'the race')+', horse '+w[0].no;$('who').textContent=w[0].name;
+  refresh();ui();$('next').disabled=$('start').disabled;($('start').disabled?$('back'):$('next')).focus({preventScroll:true});
+  if(!matchMedia('(prefers-reduced-motion:reduce)').matches){bits=Array.from({length:130},()=>({x:Math.random()*W,y:-Math.random()*H*.8,s:7+Math.random()*9,r:Math.random()*6,vy:120+Math.random()*160,vx:-30+Math.random()*60,vr:-4+Math.random()*8,c:SILK[Math.random()*20|0][0]}));let l=performance.now();
+    const fall=now=>{if(mode!='done')return;const d=Math.min(.05,(now-l)/1000);l=now;for(const b of bits){b.x+=b.vx*d;b.y+=b.vy*d;b.r+=b.vr*d}bits=bits.filter(b=>b.y<H+20);paint(d);if(bits.length)requestAnimationFrame(fall)};requestAnimationFrame(fall)}
+}
+function home(){stopMusic(race?.mu);timers.forEach(clearTimeout);timers=[];mode='idle';race=null;bits=[];roar(0,.3);ui();size()}
+function pause(){if(mode=='run'){mode='paused';ac?.suspend?.();ui()}else if(mode=='paused'){mode='run';ac?.resume?.();ui();last=performance.now();requestAnimationFrame(frame)}}
+
+/* ---------- panel ---------- */
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+function refresh(){
+  ents=parse(st.names);const n=ents.length;
+  $('tally').textContent=n<2?(n?'1 entry. Add at least one more to race.':'No entries yet. Add at least two names.'):n>MAX?`${n} entries. The most is 45, so remove ${n-MAX} to race.`:`${n} of 45 entries, all racing`+(isSample(st.names)?' (sample names)':'');
+  $('start').disabled=n<2||n>MAX;$('sign').textContent=st.title.trim()||'Raffle derby';$('undo').hidden=undo===null;
+  $('mute').textContent=st.mute?'Sound off':'Sound on';$('mute').setAttribute('aria-pressed',st.mute);
+  $('none').hidden=!!st.log.length;$('copy2').hidden=$('wipe').hidden=!st.log.length;
+  $('log').replaceChildren(...st.log.map(r=>{const l=document.createElement('li'),s=document.createElement('span'),m=document.createElement('small');
+    s.textContent=r.w.join(', ');m.textContent=r.t+', '+new Date(r.at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});s.append(m);l.append(s);
+    if(r.off){const b=document.createElement('button');b.textContent='Put back';b.onclick=()=>{st.names=[st.names.trimEnd(),...r.lines].filter(Boolean).join('\n');$('names').value=st.names;r.off=false;refresh()};l.append(b)}return l}));
+  save();if(mode=='idle')size();
+}
+function fill(){for(const k of ['title','names','secs'])$(k).value=st[k];$('rem').checked=st.rem;$('music').checked=st.music!==false}
+for(const k of ['title','names','secs'])$(k).addEventListener('input',e=>{st[k]=e.target.value;if(k=='names')undo=null;refresh()});
+$('music').onchange=e=>{st.music=e.target.checked;save()};
+$('rem').onchange=e=>{st.rem=e.target.checked;save()};
+const setNames=v=>{undo=st.names;st.names=v;$('names').value=v;refresh()};
+$('rand').onclick=()=>setNames(pick45());$('clear').onclick=()=>setNames('');$('undo').onclick=()=>{st.names=undo;$('names').value=undo;undo=null;refresh()};
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;const x=(await f.text()).replace(/^\uFEFF/,'').split(/\r?\n/).map(l=>l.trim().replace(/^"(.*)"$/,'$1').replace(/,+$/,'')).join('\n').trim();e.target.value='';setNames(x)};
+$('start').onclick=$('next').onclick=start;$('back').onclick=$('stop').onclick=home;$('pause').onclick=pause;
+$('mute').onclick=()=>{st.mute=!st.mute;if(ac)master.gain.value=st.mute?0:.8;refresh()};
+$('full').onclick=()=>{const p=document.fullscreenElement?document.exitFullscreen():$('stage').requestFullscreen?.();p?.catch?.(()=>{$('full').textContent='Not available here'})};
+const copy=async(b,txt)=>{const was=b.textContent;try{await navigator.clipboard.writeText(txt);b.textContent='Copied'}catch(e){b.textContent='Copy blocked'}setTimeout(()=>b.textContent=was,1500)};
+const line=r=>r.t+' ('+new Date(r.at).toLocaleString()+'): '+r.w.map((w,i)=>r.w.length>1?ord(i+1)+' '+w:w).join(', ');
+$('copy1').onclick=e=>copy(e.target,line(st.log[0]));$('copy2').onclick=e=>copy(e.target,st.log.map(line).join('\n'));
+let arm=0;$('wipe').onclick=e=>{if(arm){clearTimeout(arm);arm=0;st.log=[];e.target.textContent='Clear winners';refresh()}else{e.target.textContent='Press again to clear';arm=setTimeout(()=>{arm=0;e.target.textContent='Clear winners'},2500)}};
+addEventListener('keydown',e=>{if(e.code!='Space'||/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName))return;e.preventDefault();mode=='idle'?start():pause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode=='run')pause()});
+$('ros').setAttribute('d',Array.from({length:32},(_,i)=>{const a=i/32*TAU,r=i%2?34:41;return(i?'L':'M')+(50+Math.cos(a)*r).toFixed(1)+' '+(42+Math.sin(a)*r).toFixed(1)}).join('')+'Z');
+
+const boot=d=>{let s={};try{s=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}st={...DEF,...s,...(d&&d.st||{})};if(!Array.isArray(st.log))st.log=[];if((st.v||0)<3)st.names=st.names.replace(/\s+[x×*]\s*\d{1,5}[ \t]*$/gim,'');if(st.v!==4){st.v=4;delete st.field;delete st.wins;if(isSample(st.names))st.names=pick45()}fill();size();refresh()};
+boot();
+const ro=new ResizeObserver(size);ro.observe($('stage'));document.fonts?.load?.(face(30)).then(size,()=>{});document.fonts?.ready.then(size);
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({st}));if(hot?.ready)hot.ready(boot);else if(hot?.data)boot(hot.data);
+}
+</script>
+</body>
+</html>
