@@ -29,7 +29,12 @@ button:hover{filter:brightness(1.12)}button:disabled{opacity:.5;cursor:default;f
 #stage{position:relative;overflow:hidden;background:#b9643c;min-height:340px}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 .top{position:absolute;left:0;right:0;top:0;display:flex;gap:8px;align-items:flex-start;padding:12px;pointer-events:none}
-.top>*{pointer-events:auto}.top button{flex:none}@media(max-width:600px){.top{flex-wrap:wrap}#sp{display:none}}
+.top>*{pointer-events:auto}.top button{flex:none}@media(max-width:600px){ /* phones: four small icon buttons in one row beside the timer; their words stay for screen readers */
+.top{padding:8px 10px 6px;gap:6px}#sp{display:block}
+.top button{font-size:0;width:42px;min-height:42px;height:42px;padding:0;display:grid;place-items:center}
+.top button::before{content:"";width:22px;height:22px;background:#fff;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+#pause{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 5v14M16 5v14' stroke-width='4'/%3E%3C/svg%3E")}#pause.off{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 5l12 7-12 7z' fill='%23000'/%3E%3C/svg%3E")}#stop{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E")}#mute{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9.5v5h3.5L12 19V5L7.5 9.5z' fill='%23000'/%3E%3Cpath d='M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11'/%3E%3C/svg%3E")}#mute[aria-pressed=true]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9.5v5h3.5L12 19V5L7.5 9.5z' fill='%23000'/%3E%3Cpath d='M16 9.5l5 5M21 9.5l-5 5'/%3E%3C/svg%3E")}#full{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'/%3E%3C/svg%3E")}
+#board{left:10px;right:10px;padding:6px 12px 8px}#bar{margin-top:4px}}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #sp{flex:1 0 0}
 #clock{flex:none;background:var(--red);color:#fff;line-height:1;padding:.07em .16em .12em;border-radius:6px;font-size:clamp(44px,min(8.4vw,12vh),124px);box-shadow:0 4px 0 #0003;min-width:2.75em;text-align:center;font-variant-numeric:tabular-nums}
@@ -338,12 +343,12 @@ function layout(){
   if(dense){ // commentary sits between the title and the buttons when there is room, else below them
     const q=$('clock'),l=q.offsetLeft+q.offsetWidth+12,b=[$('pause'),$('mute')].find(x=>!x.hidden),w=b.offsetLeft-12-l;
     if(W>900&&w>300){bd.style.top='12px';bd.style.left=l+'px';bd.style.right=(W-b.offsetLeft+12)+'px';head=Math.max(head,104);bd.classList.add('wide')}
-    else{bd.style.top=head+'px';if(race)head+=64}}
-  Q=dense?Math.min(H,(head+20)/.37):H;
+    else{bd.style.top=head+'px';if(race)head+=W<=600?52:64}}
+  Q=dense?Math.min(H,(head+(W<=600?14:20))/.37):H;
   // name tags: as large as the lane allows; long names shrink a little before they are cut
-  const g=geo(Math.max(n,1)),mx=W*(W<600?.42:.36);tagW=0;
+  const g=geo(Math.max(n,1)),mx=W*(W<600?.45:.36);tagW=0;
   tags=f.map(e=>{let z=g.fs,s=e.name;c.font=face(z);const nw=c.measureText('45').width*.8+z*.36;let w=c.measureText(s).width;
-    if(w>mx-nw){z=Math.max(Math.min(z,18),z*(mx-nw)/w*.99);c.font=face(z);let q=s.length;while(q>4&&c.measureText(s).width>mx-nw){q--;const k=Math.min(4,q>>1);s=e.name.slice(0,q-k).trimEnd()+'…'+e.name.slice(-k)}w=c.measureText(s).width}
+    if(w>mx-nw){z=Math.max(Math.min(z,W<600?9.5:18),z*(mx-nw)/w*.99);c.font=face(z);let q=s.length;while(q>4&&c.measureText(s).width>mx-nw){q--;const k=Math.min(4,q>>1);s=e.name.slice(0,q-k).trimEnd()+'…'+e.name.slice(-k)}w=c.measureText(s).width}
     const o={s,z,nw,w:nw+w+g.fs*.4};tagW=Math.max(tagW,o.w);return o});
 }
 function size(){const r=$('stage').getBoundingClientRect(),k=Math.min(devicePixelRatio||1,2);W=Math.max(200,r.width);H=Math.max(200,r.height);cv.width=W*k;cv.height=H*k;c.setTransform(k,0,0,k,0,0);layout();makeStand();if(mode!='run')paint(0)}
@@ -417,7 +422,7 @@ function tick(left){ // whole seconds, then tenths for the last ten
 let timers=[];const later=(f,ms)=>timers.push(setTimeout(f,ms));
 function ui(){
   const on=mode!='idle';document.body.classList.toggle('racing',on);
-  $('pause').hidden=!(mode=='run'||mode=='paused');$('pause').textContent=mode=='paused'?'Resume':'Pause';
+  $('pause').hidden=!(mode=='run'||mode=='paused');$('pause').textContent=mode=='paused'?'Resume':'Pause';$('pause').classList.toggle('off',mode=='paused');
   $('stop').hidden=!(on&&mode!='done');$('board').hidden=!on||mode=='done'||mode=='count';$('result').hidden=mode!='done';$('count').hidden=mode!='count';if(mode=='count')tick(race.secs);if(!on)tick(+st.secs);
 }
 function start(){
@@ -508,6 +513,7 @@ $('imp').onclick=()=>$('file').click();
 $('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;const x=(await f.text()).replace(/^\uFEFF/,'').split(/\r?\n/).map(l=>l.trim().replace(/^"(.*)"$/,'$1').replace(/,+$/,'')).join('\n').trim();e.target.value='';setNames(x)};
 $('start').onclick=$('next').onclick=start;$('back').onclick=$('stop').onclick=home;$('pause').onclick=pause;
 $('mute').onclick=()=>{st.mute=!st.mute;if(ac)master.gain.value=st.mute?0:.8;refresh()};
+$('full').hidden=!$('stage').requestFullscreen; // iPhone browsers cannot make a page full screen
 $('full').onclick=()=>{const p=document.fullscreenElement?document.exitFullscreen():$('stage').requestFullscreen?.();p?.catch?.(()=>{$('full').textContent='Not available here'})};
 const copy=async(b,txt)=>{const was=b.textContent;try{await navigator.clipboard.writeText(txt);b.textContent='Copied'}catch(e){b.textContent='Copy blocked'}setTimeout(()=>b.textContent=was,1500)};
 const line=r=>r.t+' ('+new Date(r.at).toLocaleString()+'): '+r.w.map((w,i)=>r.w.length>1?ord(i+1)+' '+w:w).join(', ');
