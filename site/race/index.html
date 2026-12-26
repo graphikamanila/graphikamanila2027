@@ -86,6 +86,7 @@ label{font-weight:600;display:block}
 #panel input[type=text],select,textarea{width:100%;background:var(--paper);color:var(--ink);border:0;border-radius:6px;padding:10px 12px;min-height:44px;margin-top:4px;font-size:17px}
 textarea{height:210px;resize:vertical;line-height:1.4;display:block}
 .row{display:flex;gap:8px;flex-wrap:wrap}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#saved{margin:0;font-weight:600;font-size:15px}#saved.bad{color:#ffe14a}
 .hint{color:var(--soft);font-size:15px;margin:0;line-height:1.35}
 .chk{display:flex;gap:10px;align-items:center;min-height:44px}.chk input{width:22px;height:22px;accent-color:var(--red);flex:none;margin:0}
 #start{font-size:23px;padding:13px;min-height:60px;font-weight:700}
@@ -100,8 +101,9 @@ textarea{height:210px;resize:vertical;line-height:1.4;display:block}
     <label for="names">Entries, one per line (2 to 45)</label>
     <textarea id="names" spellcheck="false" aria-describedby="nh"></textarea>
   </div>
+  <p id="saved" role="status"></p>
   <p class="hint" id="nh">Every name gets a horse, numbered in list order. You can paste a column from a spreadsheet.</p>
-  <div class="row"><button id="imp">Import file</button><button id="def">Default 37 names</button><button id="rand">45 random names</button><button id="clear">Clear</button><button id="undo" hidden>Undo</button><input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden></div>
+  <div class="row"><button id="imp">Import file</button><button id="def">Back to default 37</button><button id="rand">45 random names</button><button id="clear">Clear</button><button id="undo" hidden>Undo</button><input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden></div>
   <strong id="tally" aria-live="polite"></strong>
   <button class="go" id="start">Start the race</button>
   <div>
@@ -484,7 +486,7 @@ function finish(){
   const R=race,w=[R.order[0]];mode='done';roar(.05,1.8);
   const lines=w.map(e=>e.name);
   st.log.unshift({t:st.title.trim()||'Raffle derby',at:Date.now(),w:w.map(e=>e.name),lines,off:st.rem});
-  if(st.rem){const gone=new Set(w.map(e=>e.no));st.names=ents.filter(e=>!gone.has(e.no)).map(e=>e.name).join('\n');$('names').value=st.names;undo=null}
+  if(st.rem){st.gone.push(...w.map(e=>e.name));const gone=new Set(w.map(e=>e.no));st.names=ents.filter(e=>!gone.has(e.no)).map(e=>e.name).join('\n');$('names').value=st.names;undo=null}
   $('wl').textContent='Champion of '+(st.title.trim()||'the race')+', horse '+w[0].no;$('who').textContent=w[0].name;
   refresh();ui();$('next').disabled=$('start').disabled;($('start').disabled?$('back'):$('next')).focus({preventScroll:true});
   if(!matchMedia('(prefers-reduced-motion:reduce)').matches){bits=Array.from({length:130},()=>({x:Math.random()*W,y:-Math.random()*H*.8,s:7+Math.random()*9,r:Math.random()*6,vy:120+Math.random()*160,vx:-30+Math.random()*60,vr:-4+Math.random()*8,c:SILK[Math.random()*20|0][0]}));let l=performance.now();
@@ -493,6 +495,39 @@ function finish(){
 function home(){stopMusic(race?.mu);timers.forEach(clearTimeout);timers=[];mode='idle';race=null;bits=[];roar(0,.3);ui();size()}
 function pause(){if(mode=='run'){mode='paused';ac?.suspend?.();ui()}else if(mode=='paused'){mode='run';ac?.resume?.();ui();last=performance.now();requestAnimationFrame(frame)}}
 
+/* ---------- shared list ----------
+   On the website the list lives on the server (names.php): edits save by themselves and every visitor gets them.
+   Champions taken off after a race are only taken off in this browser (st.gone), so a visitor's race never shortens
+   the shared list. Anywhere else the list is kept in this browser. */
+const shared=/(^|\.)graphikamanila\.com$|^localhost$/.test(location.hostname);
+let dirty=false,busy=false,saveT=0,tries=0;
+const lines=t=>t.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+const note=(t,bad)=>{$('saved').textContent=t;$('saved').classList.toggle('bad',!!bad)};
+const without=(t,gone)=>{const l=lines(t);for(const g of gone){const i=l.findIndex(n=>n.toLowerCase()===g.toLowerCase());if(i>=0)l.splice(i,1)}return l.join('\n')};
+function edited(){ // any change made by hand
+  st.gone=[];if(!shared){note('Saved on this device');save();return}
+  const n=lines(st.names).length;clearTimeout(saveT);dirty=true;tries=0;save();
+  if(n<2||n>MAX){note('Not saved yet. The list needs 2 to 45 names.',1);return}
+  note('Saving…');saveT=setTimeout(push,700);
+}
+async function push(){
+  if(busy){saveT=setTimeout(push,300);return}
+  busy=true;const sent=st.names;let ok=false;
+  try{const q=await fetch('names.php',{method:'POST',headers:{'Content-Type':'application/json','X-Raffle':'1'},body:JSON.stringify({names:sent})});if(q.ok){st.rev=(await q.json()).rev;ok=true}}catch(e){}
+  busy=false;
+  if(st.names!==sent)return; // edited again meanwhile: that edit has its own save on the way
+  if(ok){dirty=false;tries=0;note('Saved for everyone who opens this page');save()}
+  else{note('Could not save. Trying again…',1);saveT=setTimeout(push,Math.min(30000,2000*2**tries++))}
+}
+async function pull(first){
+  if(!shared||dirty||busy||mode!='idle'||(!first&&(document.hidden||document.activeElement===$('names'))))return;
+  try{const q=await fetch('names.php',{cache:'no-store'});if(!q.ok)throw 0;const d=await q.json();
+    if(dirty||busy||mode!='idle'||(!first&&d.rev===st.rev))return;
+    if(d.rev!==st.rev&&!first)undo=null;st.rev=d.rev;const v=without(d.names??DEFAULT,st.gone);
+    if(v!==st.names){st.names=v;$('names').value=v;refresh()}else save();
+    note(d.rev?'Everyone who opens this page sees this list':'Edits save by themselves for everyone who opens this page');
+  }catch(e){if(first)note('Could not load the shared list. Showing the last one from this device.',1)}
+}
 /* ---------- panel ---------- */
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 function refresh(){
@@ -503,15 +538,15 @@ function refresh(){
   $('none').hidden=!!st.log.length;$('copy2').hidden=$('wipe').hidden=!st.log.length;
   $('log').replaceChildren(...st.log.map(r=>{const l=document.createElement('li'),s=document.createElement('span'),m=document.createElement('small');
     s.textContent=r.w.join(', ');m.textContent=r.t+', '+new Date(r.at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});s.append(m);l.append(s);
-    if(r.off){const b=document.createElement('button');b.textContent='Put back';b.onclick=()=>{st.names=[st.names.trimEnd(),...r.lines].filter(Boolean).join('\n');$('names').value=st.names;r.off=false;refresh()};l.append(b)}return l}));
+    if(r.off){const b=document.createElement('button');b.textContent='Put back';b.onclick=()=>{st.names=[st.names.trimEnd(),...r.lines].filter(Boolean).join('\n');$('names').value=st.names;r.off=false;st.gone=st.gone.filter(g=>!r.w.includes(g));refresh()};l.append(b)}return l}));
   save();if(mode=='idle'){tick(+st.secs);size()}
 }
 function fill(){for(const k of ['title','names','secs'])$(k).value=st[k];$('rem').checked=st.rem;$('music').checked=st.music!==false}
-for(const k of ['title','names','secs'])$(k).addEventListener('input',e=>{st[k]=e.target.value;if(k=='names')undo=null;refresh()});
+for(const k of ['title','names','secs'])$(k).addEventListener('input',e=>{st[k]=e.target.value;if(k=='names')undo=null;refresh();if(k=='names')edited()});
 $('music').onchange=e=>{st.music=e.target.checked;save()};
 $('rem').onchange=e=>{st.rem=e.target.checked;save()};
-const setNames=v=>{undo=st.names;st.names=v;$('names').value=v;refresh()};
-$('def').onclick=()=>setNames(DEFAULT);$('rand').onclick=()=>setNames(pick45());$('clear').onclick=()=>setNames('');$('undo').onclick=()=>{st.names=undo;$('names').value=undo;undo=null;refresh()};
+const setNames=v=>{undo=st.names;st.names=v;$('names').value=v;refresh();edited()};
+$('def').onclick=()=>setNames(DEFAULT);$('rand').onclick=()=>setNames(pick45());$('clear').onclick=()=>setNames('');$('undo').onclick=()=>{st.names=undo;$('names').value=undo;undo=null;refresh();edited()};
 $('imp').onclick=()=>$('file').click();
 $('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;const x=(await f.text()).replace(/^\uFEFF/,'').split(/\r?\n/).map(l=>l.trim().replace(/^"(.*)"$/,'$1').replace(/,+$/,'')).join('\n').trim();e.target.value='';setNames(x)};
 $('start').onclick=$('next').onclick=start;$('back').onclick=$('stop').onclick=home;$('pause').onclick=pause;
@@ -522,12 +557,14 @@ const copy=async(b,txt)=>{const was=b.textContent;try{await navigator.clipboard.
 const line=r=>r.t+' ('+new Date(r.at).toLocaleString()+'): '+r.w.map((w,i)=>r.w.length>1?ord(i+1)+' '+w:w).join(', ');
 $('copy1').onclick=e=>copy(e.target,line(st.log[0]));$('copy2').onclick=e=>copy(e.target,st.log.map(line).join('\n'));
 let arm=0;$('wipe').onclick=e=>{if(arm){clearTimeout(arm);arm=0;st.log=[];e.target.textContent='Clear winners';refresh()}else{e.target.textContent='Press again to clear';arm=setTimeout(()=>{arm=0;e.target.textContent='Clear winners'},2500)}};
+addEventListener('pagehide',()=>{const n=lines(st.names).length;if(shared&&dirty&&n>1&&n<=MAX)fetch('names.php',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json','X-Raffle':'1'},body:JSON.stringify({names:st.names})}).catch(()=>{})});
+setInterval(pull,8000);addEventListener('focus',()=>pull());
 addEventListener('keydown',e=>{if(e.code!='Space'||/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName))return;e.preventDefault();mode=='idle'?start():pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode=='run')pause()});
 $('ros').setAttribute('d',Array.from({length:32},(_,i)=>{const a=i/32*TAU,r=i%2?34:41;return(i?'L':'M')+(50+Math.cos(a)*r).toFixed(1)+' '+(42+Math.sin(a)*r).toFixed(1)}).join('')+'Z');
 
-const boot=d=>{let s={};try{s=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}st={...DEF,...s,...(d&&d.st||{})};if(!Array.isArray(st.log))st.log=[];if((st.v||0)<3)st.names=st.names.replace(/\s+[x×*]\s*\d{1,5}[ \t]*$/gim,'');if((st.v||0)<7&&st.secs==='20')st.secs='45'; // 20 was the old default
-  if(st.v===6)st.v=7;if(st.v!==7){st.v=7;delete st.field;delete st.wins;if(isSample(st.names))st.names=DEFAULT}fill();size();refresh()};
+const boot=d=>{let s={};try{s=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}st={...DEF,...s,...(d&&d.st||{})};if(!Array.isArray(st.log))st.log=[];if(!Array.isArray(st.gone))st.gone=st.log.filter(q=>q.off).flatMap(q=>q.w);if((st.v||0)<3)st.names=st.names.replace(/\s+[x×*]\s*\d{1,5}[ \t]*$/gim,'');if((st.v||0)<7&&st.secs==='20')st.secs='45'; // 20 was the old default
+  if(st.v===6)st.v=7;if(st.v!==7){st.v=7;delete st.field;delete st.wins;if(isSample(st.names))st.names=DEFAULT}fill();size();refresh();shared?pull(true):note('Saved on this device')};
 boot();
 const ro=new ResizeObserver(size);ro.observe($('stage'));document.fonts?.load?.(face(30)).then(size,()=>{});document.fonts?.ready.then(size);
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({st}));if(hot?.ready)hot.ready(boot);else if(hot?.data)boot(hot.data);
