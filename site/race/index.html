@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Raffle derby</title>
+<meta name="robots" content="noindex">
 <meta name="claude:search" content="A horse race raffle game and random name picker. Type or paste 2 to 45 entrants, set race length, then watch named horses with jockeys gallop until one champion charges from behind to win. Bright illustrated racecourse with large Shoe Game Manila logos pressed into the dirt track, a countdown clock, music, sounds and confetti. Also: raffle draw, prize draw, giveaway wheel alternative, horse race timer.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow+Semi+Condensed:wght@500;600;700;800&display=swap">
 <style>
@@ -93,7 +94,7 @@ textarea{height:210px;resize:vertical;line-height:1.4;display:block}
     <textarea id="names" spellcheck="false" aria-describedby="nh"></textarea>
   </div>
   <p class="hint" id="nh">Every name gets a horse, numbered in list order. You can paste a column from a spreadsheet.</p>
-  <div class="row"><button id="imp">Import file</button><button id="rand">45 random names</button><button id="clear">Clear</button><button id="undo" hidden>Undo</button><input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden></div>
+  <div class="row"><button id="imp">Import file</button><button id="def">Default 37 names</button><button id="rand">45 random names</button><button id="clear">Clear</button><button id="undo" hidden>Undo</button><input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden></div>
   <strong id="tally" aria-live="polite"></strong>
   <button class="go" id="start">Start the race</button>
   <div>
@@ -114,6 +115,43 @@ const $=i=>document.getElementById(i),KEY='raffle-derby-1',TAU=Math.PI*2;
 const MAX=45,GIRLS='Andrea,Bianca,Patricia,Camille,Sofia,Hannah,Isabel,Therese,Carmela,Althea,Denise,Clarisse,Monica,Vivian,Jasmine,Angela,Beatriz,Carmen,Cecilia,Claudia,Cristina,Daniela,Diana,Elena,Emily,Erica,Fatima,Gabriela,Gloria,Helen,Irene,Jessica,Joanna,Julia,Katrina,Laura,Lucia,Maria,Marissa,Melissa,Natalie,Nicole,Olivia,Pamela,Rachel,Regina,Rosario,Samantha,Sarah,Stella,Teresa,Vanessa,Veronica,Victoria'.split(','),
 BOYS='Marco,Joaquin,Paolo,Diego,Rafael,Anton,Miguel,Lorenzo,Ramon,Vincent,Dante,Francis,Oscar,Santiago,Dennis,Elmer,Jayson,Allan,Bryan,Ivan,Mark,Paul,Erwin,Felix,Lance,Edgar,Tomas,Adrian,Alfredo,Andres,Antonio,Benjamin,Carlos,Christian,Daniel,David,Eduardo,Emilio,Enrique,Ernesto,Fernando,Gabriel,Gerald,Henry,Jerome,Jose,Joshua,Julian,Kenneth,Leonardo,Luis,Manuel,Martin,Matthew,Nathan,Patrick,Pedro,Ricardo,Roberto,Samuel,Sebastian,Victor'.split(','),
 POOL=[...GIRLS,...BOYS,...'Tricia,Kim,Lea,Migs,Carlo,Nina,Jessa,Gab,Ella,Enzo,Mika,Nico,Jomar,Vince,Renz,Pia,Joy,Kiko,Liza,Benjie,Trina,Maya,Santi,Bea,Jericho,Kyla,Noel,Aira,Faith,Gino,Rhea,Cathy,Marian,Troy,Grace,Rica,Tess,Angel,Janine,Rico,Yna,Sam,Arnel,Jude,Karen,Ruby,Ken,Abby,Iris'.split(',')]; // the last group is the earlier sample list, kept so it is still recognised as samples
+const DEFAULT=`JEREMIAH E CARIAN
+RAPHAEL T. BALTAZAR
+REYMOND RESURRECTION
+RICHARD DOCA
+IRENE R. CASTRO
+MARY JOY F. BALBASTRO
+FERMIN DE VERA
+CHESTER ALLEN H. BINIAS
+KATHLEEN CATE PATIÑO
+EDMOND SALOMON
+DIANA A. ROSE
+RYAN ALMAZAR
+JOSEPH ORBIGO
+ROSAIRE S. CALUCAG III
+LISSA EDRADAN
+JHULY MARIEZHAEY ANGON
+JESSIE JAME B. FLORES
+RYAN NOBENO
+MARIA FRANCHESKA T. BRIZUELA
+JAYNA C. LAURE
+FERDINAND C. EVANGELISTA JR
+BRENT ANDREI M. FLORIN
+ARIANN MASANGYA
+GRACE DEL MONTE
+ROAN KRISTEN CABRAL PAMINTUAN
+MARIBEL M. CARABIDO
+ANGELO H. FRANCISCO
+KENNETH VILLEGAS
+JOHN CHRISTIAN RAMOS
+MARLA DH
+EMMANUELLE ARMIENDO
+RYAN CARL BONIFACIO
+JOMEL GRAFIL
+SAMANTHA NICOLE PATINO
+REGINE TEJERO
+AVON AGOT
+KRISYAN CEDRICK BORJA`;
 const mix=l=>l.map(n=>[rnd(),n]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]);
 // An even mix: 23 of one and 22 of the other, in random order.
 const pick45=()=>{const g=22+(rnd()<.5);return mix([...mix(GIRLS).slice(0,g),...mix(BOYS).slice(0,MAX-g)]).join('\n')};
@@ -357,7 +395,7 @@ let bits=[];
 const idleField=()=>ents.slice(0,MAX).map((e,i)=>({...e,c:i}));
 
 /* ---------- race ---------- */
-const LEAD=.36,SLOW=.4,KICK=2.4; // KICK: race-clock seconds that fill the last 3 real seconds (the final SLOW runs at 0.4 speed)
+const LEAD=.14,SLOW=.4,KICK=2.4; // KICK: race-clock seconds that fill the last 3 real seconds (the final SLOW runs at 0.4 speed)
 const ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
 const CALL={
   off:['And they’re off!','The gates fly open!'],
@@ -385,9 +423,9 @@ function start(){
   const f=order.map((e,r)=>({...e,r})).sort((a,b)=>a.no-b.no).map((e,i)=>({...e,c:i}));
   // the champion crosses at T; everyone else reaches the line at least LEAD seconds later, close together
   const gap=[0];let sum=0;for(let r=1;r<n;r++){gap.push(sum);sum+=.5+Math.random()}
-  const top=gap[n-1]||1,tot=Math.min(.5,.12*(n-2));
+  const top=gap[n-1]||1,room=clamp((W*.76-tagW)/(W*.55),.4,1),tot=Math.min(.5,.12*(n-2))*room;
   const mot=f.map(e=>{const per=()=>Math.max(6,T/(1+Math.random()*2.2));return{champ:e.r==0,back:n<8?.02+Math.random()*.12:-.1+Math.random()*.22,Ti:e.r?T+LEAD+gap[e.r]/top*tot:T,w:[per(),per()],o:[Math.random()*TAU,Math.random()*TAU]}});
-  race={f,order,secs:+st.secs,T,tot,mot,champ:f.findIndex(e=>e.r==0),t:0,tau:0,cam:0,p:f.map(()=>0),ph:f.map(()=>Math.random()*TAU),say:0,lead:-1,hoof:0,home:false};
+  race={f,room,order,secs:+st.secs,T,tot,mot,champ:f.findIndex(e=>e.r==0),t:0,tau:0,cam:0,p:f.map(()=>0),ph:f.map(()=>Math.random()*TAU),say:0,lead:-1,hoof:0,home:false};
   mode='count';ui();size();fanfare();roar(.06);
   [3,2,1].forEach((d,i)=>later(()=>{$('count').textContent=d;tone(520,0,.18,'square',.06)},1300+i*750));$('count').textContent='';
   later(()=>{mode='run';race.mu=newMusic(race.secs);ui();size();bell();roar(.14);say('off');last=performance.now();requestAnimationFrame(frame)},1300+2250);
@@ -403,10 +441,10 @@ function step(dt){
     if(u>=1)return D+g.v*1.6*(1-Math.exp(-(tau-m.Ti)/1.6));
     const env=Math.min(1,u*5,(1-u)*4),e=env*env*(3-2*env),z=.6*Math.sin(tau*TAU/m.w[0]+m.o[0])+.4*Math.sin(tau*TAU/m.w[1]*1.3+m.o[1]);
     // champion: drops back early, sits behind the pack, then surges to the line
-    if(m.champ)return Math.max(R.p[i]||0,D*u+z*e*W*.05-(W*m.back+(LEAD+R.tot*.5)*g.v)*ease(tau/(R.T*.4))*(1-ease((tau-R.T+KICK)/KICK)));
-    return Math.max(R.p[i]||0,D*u+z*e*W*.2)});
+    if(m.champ)return Math.max(R.p[i]||0,D*u+z*e*W*.05*R.room-(W*m.back*R.room+(LEAD+R.tot*.5)*g.v)*ease(tau/(R.T*.4))*(1-ease((tau-R.T+KICK)/KICK)));
+    return Math.max(R.p[i]||0,D*u+z*e*W*.2*R.room)});
   const o=R.p.map((p,i)=>i).sort((a,b)=>R.p[b]-R.p[a]),lx=R.p[o[0]];
-  const tgt=clamp(lx+g.S-W*.68,0,D+g.S-W*.8);R.cam+=(tgt-R.cam)*(1-Math.exp(-6*dt));
+  const tgt=clamp(lx+g.S-W*(.68+.1*(1-R.room)),0,D+g.S-W*(.8+.1*(1-R.room)));R.cam+=(tgt-R.cam)*(1-Math.exp(-6*dt));
   R.hoof-=dt*slow;if(R.hoof<0){hoof(R.mu?.32:.5);R.hoof=[.07,.07,.07,.15][(R.hk=(R.hk||0)+1)%4]}
   const nm=k=>R.f[o[k]].name,ch=R.f[R.champ].name;
   if(tau>R.T-4.6&&!R.home){R.home=true;roar(.3,1.5);say('home',{a:nm(0),b:nm(1)})}
@@ -450,7 +488,7 @@ for(const k of ['title','names','secs'])$(k).addEventListener('input',e=>{st[k]=
 $('music').onchange=e=>{st.music=e.target.checked;save()};
 $('rem').onchange=e=>{st.rem=e.target.checked;save()};
 const setNames=v=>{undo=st.names;st.names=v;$('names').value=v;refresh()};
-$('rand').onclick=()=>setNames(pick45());$('clear').onclick=()=>setNames('');$('undo').onclick=()=>{st.names=undo;$('names').value=undo;undo=null;refresh()};
+$('def').onclick=()=>setNames(DEFAULT);$('rand').onclick=()=>setNames(pick45());$('clear').onclick=()=>setNames('');$('undo').onclick=()=>{st.names=undo;$('names').value=undo;undo=null;refresh()};
 $('imp').onclick=()=>$('file').click();
 $('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;const x=(await f.text()).replace(/^\uFEFF/,'').split(/\r?\n/).map(l=>l.trim().replace(/^"(.*)"$/,'$1').replace(/,+$/,'')).join('\n').trim();e.target.value='';setNames(x)};
 $('start').onclick=$('next').onclick=start;$('back').onclick=$('stop').onclick=home;$('pause').onclick=pause;
@@ -464,7 +502,7 @@ addEventListener('keydown',e=>{if(e.code!='Space'||/INPUT|TEXTAREA|SELECT|BUTTON
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode=='run')pause()});
 $('ros').setAttribute('d',Array.from({length:32},(_,i)=>{const a=i/32*TAU,r=i%2?34:41;return(i?'L':'M')+(50+Math.cos(a)*r).toFixed(1)+' '+(42+Math.sin(a)*r).toFixed(1)}).join('')+'Z');
 
-const boot=d=>{let s={};try{s=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}st={...DEF,...s,...(d&&d.st||{})};if(!Array.isArray(st.log))st.log=[];if((st.v||0)<3)st.names=st.names.replace(/\s+[x×*]\s*\d{1,5}[ \t]*$/gim,'');if(st.v!==5){st.v=5;delete st.field;delete st.wins;if(isSample(st.names))st.names=pick45()}fill();size();refresh()};
+const boot=d=>{let s={};try{s=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}st={...DEF,...s,...(d&&d.st||{})};if(!Array.isArray(st.log))st.log=[];if((st.v||0)<3)st.names=st.names.replace(/\s+[x×*]\s*\d{1,5}[ \t]*$/gim,'');if(st.v!==6){st.v=6;delete st.field;delete st.wins;if(isSample(st.names))st.names=DEFAULT}fill();size();refresh()};
 boot();
 const ro=new ResizeObserver(size);ro.observe($('stage'));document.fonts?.load?.(face(30)).then(size,()=>{});document.fonts?.ready.then(size);
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({st}));if(hot?.ready)hot.ready(boot);else if(hot?.data)boot(hot.data);
