@@ -273,7 +273,7 @@ function size(){
   const b=$('stage').getBoundingClientRect(),k=Math.min(devicePixelRatio||1,2);W=Math.max(200,b.width);H=Math.max(200,b.height);cv.width=W*k;cv.height=H*k;c.setTransform(k,0,0,k,0,0);
   const head=document.querySelector('.top').offsetHeight,side=Math.max(10,W*.012);
   R=Math.max(90,Math.min((W/1.05-side*2)/2,(H-head-14)/2));cx=W/2-R*.03;cy=head+(H-head)/2;if(H-head>R*2.3)cy=head+(H-head)*.48;
-  build();paint(performance.now());
+  say($('now').textContent);build();paint(performance.now());
 }
 const at=()=>ents.length?Math.floor(mod(-rot,TAU)/(TAU/ents.length))%ents.length:0;
 function paint(now){
