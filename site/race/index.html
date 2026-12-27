@@ -145,43 +145,43 @@ const $=i=>document.getElementById(i),KEY='raffle-derby-1',TAU=Math.PI*2;
 const MAX=45,GIRLS='Andrea,Bianca,Patricia,Camille,Sofia,Hannah,Isabel,Therese,Carmela,Althea,Denise,Clarisse,Monica,Vivian,Jasmine,Angela,Beatriz,Carmen,Cecilia,Claudia,Cristina,Daniela,Diana,Elena,Emily,Erica,Fatima,Gabriela,Gloria,Helen,Irene,Jessica,Joanna,Julia,Katrina,Laura,Lucia,Maria,Marissa,Melissa,Natalie,Nicole,Olivia,Pamela,Rachel,Regina,Rosario,Samantha,Sarah,Stella,Teresa,Vanessa,Veronica,Victoria'.split(','),
 BOYS='Marco,Joaquin,Paolo,Diego,Rafael,Anton,Miguel,Lorenzo,Ramon,Vincent,Dante,Francis,Oscar,Santiago,Dennis,Elmer,Jayson,Allan,Bryan,Ivan,Mark,Paul,Erwin,Felix,Lance,Edgar,Tomas,Adrian,Alfredo,Andres,Antonio,Benjamin,Carlos,Christian,Daniel,David,Eduardo,Emilio,Enrique,Ernesto,Fernando,Gabriel,Gerald,Henry,Jerome,Jose,Joshua,Julian,Kenneth,Leonardo,Luis,Manuel,Martin,Matthew,Nathan,Patrick,Pedro,Ricardo,Roberto,Samuel,Sebastian,Victor'.split(','),
 POOL=[...GIRLS,...BOYS,...'Tricia,Kim,Lea,Migs,Carlo,Nina,Jessa,Gab,Ella,Enzo,Mika,Nico,Jomar,Vince,Renz,Pia,Joy,Kiko,Liza,Benjie,Trina,Maya,Santi,Bea,Jericho,Kyla,Noel,Aira,Faith,Gino,Rhea,Cathy,Marian,Troy,Grace,Rica,Tess,Angel,Janine,Rico,Yna,Sam,Arnel,Jude,Karen,Ruby,Ken,Abby,Iris'.split(',')]; // the last group is the earlier sample list, kept so it is still recognised as samples
-const DEFAULT=`JEREMIAH E CARIAN
-RAPHAEL T. BALTAZAR
-REYMOND RESURRECTION
-RICHARD DOCA
-IRENE R. CASTRO
-MARY JOY F. BALBASTRO
-FERMIN DE VERA
-CHESTER ALLEN H. BINIAS
-KATHLEEN CATE PATIÑO
-EDMOND SALOMON
-DIANA A. ROSE
+const DEFAULT=`JEMAI
+BAP
+REYMOND
+CHARD
+IRENE
+JOY
+EMEN
+CHESTER
+KATH
+EDMOND
+DIANA
 RYAN ALMAZAR
-JOSEPH ORBIGO
-ROSAIRE S. CALUCAG III
-LISSA EDRADAN
-JHULY MARIEZHAEY ANGON
-JESSIE JAME B. FLORES
+OSEPH
+ROSAIRE
+LISSA
+ZHAEY
+JESSIE JAME
 RYAN NOBENO
-MARIA FRANCHESKA T. BRIZUELA
-JAYNA C. LAURE
-FERDINAND C. EVANGELISTA JR
-BRENT ANDREI M. FLORIN
-ARIANN MASANGYA
-GRACE DEL MONTE
-ROAN KRISTEN CABRAL PAMINTUAN
-MARIBEL M. CARABIDO
-ANGELO H. FRANCISCO
-KENNETH VILLEGAS
-JOHN CHRISTIAN RAMOS
-MARLA DH
-EMMANUELLE ARMIENDO
-RYAN CARL BONIFACIO
-JOMEL GRAFIL
-SAMANTHA NICOLE PATINO
-REGINE TEJERO
-AVON AGOT
-KRISYAN CEDRICK BORJA`;
+FRANCHESKA
+JAYNA
+DADA
+BRENT
+ARIANN
+GRACE
+ROAN
+BELLE
+ANGELO
+KENT
+JOHN CHRISTIAN
+MARLA
+AWEL
+RYAN BONIFACIO
+MEL
+SAMANTHA
+REGINE
+AVON
+KRISYAN`;
 const mix=l=>l.map(n=>[rnd(),n]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]);
 // An even mix: 23 of one and 22 of the other, in random order.
 const pick45=()=>{const g=22+(rnd()<.5);return mix([...mix(GIRLS).slice(0,g),...mix(BOYS).slice(0,MAX-g)]).join('\n')};
@@ -589,7 +589,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode=='run
 $('ros').setAttribute('d',Array.from({length:32},(_,i)=>{const a=i/32*TAU,r=i%2?34:41;return(i?'L':'M')+(50+Math.cos(a)*r).toFixed(1)+' '+(42+Math.sin(a)*r).toFixed(1)}).join('')+'Z');
 
 const boot=d=>{let s={};try{s=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}st={...DEF,...s,...(d&&d.st||{})};if(!Array.isArray(st.log))st.log=[];if(!Array.isArray(st.gone))st.gone=st.log.filter(q=>q.off).flatMap(q=>q.w);if((st.v||0)<3)st.names=st.names.replace(/\s+[x×*]\s*\d{1,5}[ \t]*$/gim,'');if((st.v||0)<7&&st.secs==='20')st.secs='45'; // 20 was the old default
-  if(st.v===6)st.v=7;if(st.v!==7){st.v=7;delete st.field;delete st.wins;if(isSample(st.names))st.names=DEFAULT}fill();size();refresh();shared?pull(true):note('Saved on this device')};
+  if(st.v===6)st.v=7;if(st.v===7){st.v=8;if(/^JEREMIAH E/.test(st.names))st.names=DEFAULT} // the earlier default list
+  if(st.v!==8){st.v=8;delete st.field;delete st.wins;if(isSample(st.names))st.names=DEFAULT}fill();size();refresh();shared?pull(true):note('Saved on this device')};
 boot();
 const ro=new ResizeObserver(size);ro.observe($('stage'));document.fonts?.load?.(face(30)).then(size,()=>{});document.fonts?.ready.then(size);
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({st}));if(hot?.ready)hot.ready(boot);else if(hot?.data)boot(hot.data);
