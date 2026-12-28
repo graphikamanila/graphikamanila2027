@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Raffle wheel strip</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="Strip version: a 360 by 1080 column on a wide screen. A spinning raffle wheel and random name picker. A big multi-colored prize wheel with its pointer at the top and a moving, color-changing background holds up to 45 names, spins for 15 seconds with ticking, music and a countdown, then lands on one winner and shows the winner and a typed-in prize with confetti. Names and the prize are edited in a side panel. Also: wheel of names, prize wheel, giveaway spinner.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow+Semi+Condensed:wght@500;600;700;800&display=swap">
+<style>
+/* Fairground wheel in daylight: sunny yellow ground, black and white housing, every other colour belongs to the wheel. */
+:root{color-scheme:light;--sun:#ffcd2e;--ink:#1a1512;--paper:#fff;--red:#d9202e;--soft:#5b4300}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sun);color:var(--ink);font:500 17px/1.45 "Barlow Semi Condensed","Arial Narrow",sans-serif;overflow-x:clip}
+h2,.slab{font-family:"Alfa Slab One",Rockwell,Georgia,serif;font-weight:400;line-height:1.08;margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;border-radius:6px;padding:8px 14px;font-weight:600;background:var(--ink);color:#fff}
+button:hover{filter:brightness(1.25)}button:disabled{opacity:.45;cursor:default;filter:none}
+.go{background:var(--red)}
+:focus-visible{outline:3px solid #1857c4;outline-offset:2px}
+[hidden]{display:none!important}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="a">
+<style>
+#app{display:grid;grid-template-columns:minmax(0,1fr) 370px;height:100%}
+#stage{position:relative;overflow:hidden;background:var(--sun)}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+.top{position:absolute;left:0;right:0;top:0;display:flex;gap:8px;align-items:flex-start;padding:12px;pointer-events:none}
+.top button{pointer-events:auto;flex:none}
+#clock{flex:none;background:var(--red);color:#fff;line-height:1;padding:.07em .16em .12em;border-radius:6px;font-size:clamp(40px,min(8vw,10vh),110px);min-width:2.6em;text-align:center;font-variant-numeric:tabular-nums}
+#clock.hurry{background:var(--ink);color:#ffe14a}
+#now{flex:1;text-align:center;font-size:clamp(28px,min(6vw,8vh),84px);line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:.1em 0}
+.spinning #app{grid-template-columns:minmax(0,1fr)}.spinning #panel{display:none}
+@media(max-width:1000px),(max-aspect-ratio:1/1){#app{grid-template-columns:minmax(0,1fr);height:auto}#stage{height:min(112vw,74vh);min-height:400px}
+.spinning #app,.spinning #stage{height:100%}.top{flex-wrap:wrap}#clock{margin-right:auto}#now{order:9;flex:0 0 100%}}
+#stage:fullscreen{width:100%;height:100%}
+@media(max-width:600px){.top{padding:8px 10px 0;gap:6px}
+.top button{font-size:0;width:42px;min-height:42px;height:42px;padding:0;display:grid;place-items:center}
+.top button::before{content:"";width:22px;height:22px;background:#fff;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+#stop{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E")}#mute{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9.5v5h3.5L12 19V5L7.5 9.5z' fill='%23000'/%3E%3Cpath d='M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11'/%3E%3C/svg%3E")}#mute[aria-pressed=true]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9.5v5h3.5L12 19V5L7.5 9.5z' fill='%23000'/%3E%3Cpath d='M16 9.5l5 5M21 9.5l-5 5'/%3E%3C/svg%3E")}#full{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'/%3E%3C/svg%3E")}}
+</style>
+<main id="app">
+<div id="screen">
+<section id="stage" aria-label="Raffle wheel">
+  <canvas id="cv" role="img" aria-label="A multi-colored wheel with one slice for each name. Press it to spin."></canvas>
+  <div class="top">
+    <h1 class="vh">Raffle wheel</h1>
+    <div id="clock" class="slab" role="timer" aria-label="Time left">15</div>
+    <div id="now" class="slab"></div>
+  </div>
+  <div id="ctl">
+    <button id="stop" hidden>Cancel</button>
+    <button id="mute" aria-pressed="false">Sound on</button>
+    <button id="full">Full screen</button>
+  </div>
+<style>
+#result{position:absolute;inset:0;display:grid;place-items:center;padding:16px;overflow:auto;background:#1a1512b0}
+.card{background:#fff;border-radius:8px;padding:clamp(26px,5vw,56px) clamp(18px,4vw,44px) clamp(22px,4vw,40px);width:min(900px,100%);text-align:center;box-shadow:0 10px 0 #0005}
+#wl{font-weight:800;font-size:clamp(24px,4.4vw,48px);line-height:1.15}
+#who{font-size:clamp(40px,min(11vw,13vh),130px);overflow-wrap:anywhere;margin:6px 0 12px}
+#wins{font-weight:700;overflow-wrap:anywhere;font-size:clamp(26px,5.6vw,60px);line-height:1.15;color:var(--red)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
+</style>
+  <div id="result" hidden><div class="card" role="dialog" aria-live="polite" aria-labelledby="who">
+    <div id="wl">CONGRATULATIONS!</div>
+    <h2 id="who"></h2>
+    <div id="wins" hidden></div>
+    <div class="acts"><button class="go" id="next">Next spin</button><button id="copy1">Copy result</button><button id="back">Back to entries</button></div>
+  </div></div>
+</section>
+</div>
+<style>
+#panel{background:#fff;padding:18px 18px 28px;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
+#panel h2{font-size:21px}
+label{font-weight:600;display:block}
+#prize,textarea{width:100%;background:#fff6d6;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;height:230px;resize:vertical;line-height:1.4;display:block;margin-top:4px;font-size:17px}
+#prize{height:52px;font-size:20px;font-weight:600}#prize::placeholder{color:#7d6a35;font-weight:500}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.hint{color:var(--soft);font-size:15px;margin:0;line-height:1.35}
+#saved{margin:0;font-weight:600;font-size:15px}#saved.bad{color:var(--red)}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px}.chk input{width:22px;height:22px;accent-color:var(--red);flex:none;margin:0}
+#start{font-size:25px;padding:13px;min-height:62px;font-weight:800}
+#log{list-style:none;margin:0;padding:0}
+#log li{border-top:1px solid #1a151230;padding:9px 0;display:flex;gap:10px;align-items:center}
+#log span{flex:1;overflow-wrap:anywhere;font-weight:600}#log small{display:block;color:var(--soft);font-size:14px;font-weight:500}
+</style>
+<section id="panel" aria-label="Raffle setup">
+  <label for="prize">The winner wins…<input type="text" id="prize" maxlength="80" autocomplete="off" placeholder="Type the prize here"></label>
+  <button class="go" id="start">Spin the wheel</button>
+  <div>
+    <label for="names">Entries, one per line (2 to 45)</label>
+    <textarea id="names" spellcheck="false" aria-describedby="nh"></textarea>
+  </div>
+  <p id="saved" role="status"></p>
+  <div class="row"><button id="def">Back to default 37</button><button id="shuf">Shuffle</button><button id="clear">Clear</button><button id="undo" hidden>Undo</button></div>
+  <strong id="tally" aria-live="polite"></strong>
+  <label class="chk"><input type="checkbox" id="rem">Take the winner off the wheel after each spin</label>
+  <label class="chk" style="margin-top:-10px"><input type="checkbox" id="music">Play music during the spin</label>
+  <p class="hint" id="nh">Every name gets one equal slice, so everyone has the same chance. The winner is drawn at random when you press spin, and the wheel stops there after 15 seconds.</p>
+  <label for="pos">Where the strip sits in full screen<select id="pos"><option value="start">Left</option><option value="center">Center</option><option value="end">Right</option></select></label>
+  <label class="chk"><input type="checkbox" id="whole">Show the whole wheel (smaller names)</label>
+  <h2>Winners</h2>
+  <p class="hint" id="none">No spins yet.</p>
+  <ul id="log"></ul>
+  <div class="row"><button id="copy2" hidden>Copy winners</button><button id="wipe" hidden>Clear winners</button></div>
+</section>
+</main>
+<style>
+/* Strip: always one third as wide as it is tall, so 360 x 1080 on a 1080-high screen. Sizes inside follow the strip (cqw, cqh). */
+.a #app{display:grid;grid-template-columns:auto minmax(0,560px);height:100%;justify-content:start}
+.a #screen{height:100vh;height:100dvh;background:#000;display:flex;justify-content:center;overflow:hidden}
+.a #stage{height:100%;width:auto;min-height:0;aspect-ratio:1/3;flex:none;container-type:size}
+.a.spinning #app{grid-template-columns:minmax(0,1fr)}
+.a.spinning #screen,.a #screen:fullscreen{width:100%;justify-content:var(--pos,start)}
+.a .top{padding:10px 10px 0;gap:0;justify-content:center;flex-wrap:wrap}.a #sp{display:none}
+.a #clock{font-size:24cqw;margin:0}
+.a #ctl{position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:center;gap:8px;z-index:3;transition:opacity .3s}
+.a #ctl button{font-size:0;width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;background:#111d;box-shadow:0 0 0 2px #fff8}
+.a #ctl button::before{content:"";width:22px;height:22px;background:#fff;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.a #pause{--i:none}.a #pause.off{--i:none}.a #stop{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E")}.a #mute{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9.5v5h3.5L12 19V5L7.5 9.5z' fill='%23000'/%3E%3Cpath d='M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11'/%3E%3C/svg%3E")}.a #mute[aria-pressed=true]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9.5v5h3.5L12 19V5L7.5 9.5z' fill='%23000'/%3E%3Cpath d='M16 9.5l5 5M21 9.5l-5 5'/%3E%3C/svg%3E")}.a #full{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'/%3E%3C/svg%3E")}
+/* on the display the buttons fade out until the mouse moves */
+.a.quiet.spinning #ctl,.a.quiet #screen:fullscreen #ctl,.a.quiet #screen:fullscreen .acts{opacity:0}
+.a.quiet #screen:fullscreen,.a.quiet #screen:fullscreen *{cursor:none}
+.a #result{padding:10px;z-index:4}
+.a .card{padding:18px 12px 20px}
+.a #wl{font-size:11.4cqw}.a #who{font-size:19cqw;overflow-wrap:normal;margin:6px 0 10px}.a #wins{font-size:9cqw;line-height:1.12}
+.a .card{position:relative}.a .acts button{font-size:16px}.a #screen:fullscreen .acts{position:absolute;left:0;right:0;top:100%;transition:opacity .3s}
+.a #pos{width:100%;min-height:44px;border-radius:6px;padding:9px 12px;margin-top:4px;font:inherit;background:#fff;color:#1a1512;border:2px solid #1a1512}
+.a #now{flex:0 0 100%;order:9;font-size:15cqw;margin-top:6px}
+@media(max-width:700px){.a #app{grid-template-columns:minmax(0,1fr);height:auto}.a #screen{height:88vh;height:88dvh}.a.spinning #screen{height:100vh;height:100dvh}}
+</style>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='raffle-wheel-1',TAU=Math.PI*2,MAX=45,SECS=15,TURNS=10;
+// The list on /race on 27 December 2026
+const DEFAULT=`JEMAI
+BAP
+REYMOND
+CHARD
+IRENE
+JOY
+EMEN
+CHESTER
+KATH
+EDMOND
+DIANA
+RYAN ALMAZAR
+OSEPH
+ROSAIRE
+LISSA
+ZHAEY
+JESSIE JAME
+RYAN NOBENO
+FRANCHESKA
+JAYNA
+DADA
+BRENT
+ARIANN
+GRACE
+ROAN
+BELLE
+ANGELO
+KENT
+JOHN CHRISTIAN
+MARLA
+AWEL
+RYAN BONIFACIO
+MEL
+SAMANTHA
+REGINE
+AVON
+KRISYAN`;
+const DEF={names:DEFAULT,win:'',rem:true,music:true,mute:false,log:[],gone:[]};
+let st={...DEF},undo=null,mode='idle',ents=[],spin=null,rot=-.4,bits=[];
+const clamp=(a,b,c)=>Math.max(b,Math.min(c,a)),mod=(a,n)=>((a%n)+n)%n;
+const rnd=()=>{const a=new Uint32Array(2);crypto.getRandomValues(a);return (a[0]*2097152+(a[1]>>>11))/9007199254740992};
+
+/* ---------- sound ---------- */
+let ac,master,crowd,nb;
+function audio(){
+  if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+    master=ac.createGain();const lim=ac.createDynamicsCompressor();lim.threshold.value=-4;lim.ratio.value=16;lim.attack.value=.002;const outg=ac.createGain();outg.gain.value=.78;master.connect(lim).connect(outg).connect(ac.destination);
+    nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    const s=ac.createBufferSource(),f=ac.createBiquadFilter();s.buffer=nb;s.loop=true;f.type='bandpass';f.frequency.value=900;f.Q.value=.6;
+    crowd=ac.createGain();crowd.gain.value=0;s.connect(f).connect(crowd).connect(master);s.start();}
+  ac.resume?.().catch?.(()=>{});master.gain.value=st.mute?0:.8;
+}
+const roar=(v,t=.6)=>ac&&crowd.gain.setTargetAtTime(v,ac.currentTime,t);
+function tone(f,at,len,type='sawtooth',vol=.12){if(!ac)return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain(),l=ac.createBiquadFilter();
+  o.type=type;o.frequency.value=f;l.type='lowpass';l.frequency.value=f*4;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.setValueAtTime(vol*.8,t+len*.6);g.gain.exponentialRampToValueAtTime(.001,t+len);
+  o.connect(l).connect(g).connect(master);o.start(t);o.stop(t+len+.05)}
+const fanfare=()=>[[392,0,.16],[523,.18,.16],[659,.36,.16],[784,.54,.34],[659,.9,.16],[784,1.08,.7]].forEach(n=>tone(...n));
+const cheer=()=>{[[523,0,.18],[659,.16,.18],[784,.32,.18],[1047,.48,.8]].forEach(n=>tone(...n));roar(.5,.1)};
+const bell=()=>{for(let i=0;i<7;i++){tone(1900,i*.09,.16,'square',.05);tone(2850,i*.09,.12,'sine',.05)}};
+/* Music: an original gallop in A minor. The tempo is fitted to the race length so that the last bar ends
+   on the finish line, where it resolves into C major. Layers join as the race goes on. */
+const hz=m=>440*2**((m-69)/12),CH={0:[57,60,64],3:[55,60,64],2:[53,57,60],1:[55,59,62]},ROOT={0:33,3:36,2:29,1:31};
+function newMusic(secs){
+  if(!ac||st.music===false)return null;const bars=Math.max(4,Math.round(secs/1.6)),out=ac.createDynamicsCompressor(),bus=ac.createGain();
+  out.threshold.value=-16;out.ratio.value=5;out.attack.value=.004;out.release.value=.16;bus.gain.value=.62;bus.connect(out).connect(master);
+  return{bars,n:bars*16,st:secs/bars/16,secs,k:0,bus,out,a0:null};
+}
+const stopMusic=(m,t=.15)=>{if(!m||!ac)return;m.bus.gain.setTargetAtTime(0,ac.currentTime,t);setTimeout(()=>m.out.disconnect(),t*8000)};
+function osc(m,t,f,len,vol,{type='sawtooth',lp=2400,lp2=lp*.4,det=0,to=0,att=.006}={}){
+  const g=ac.createGain(),l=ac.createBiquadFilter();l.type='lowpass';l.frequency.setValueAtTime(lp,t);l.frequency.exponentialRampToValueAtTime(lp2,t+len);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.setValueAtTime(vol,t+Math.max(att,len*.55));g.gain.linearRampToValueAtTime(0,t+len);l.connect(g).connect(m.bus);
+  for(const d of det?[-det,det]:[0]){const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+len);o.detune.value=d;o.connect(l);o.start(t);o.stop(t+len+.02)}
+}
+function hiss(m,t,len,vol,type,f,f2=f,rise=false){
+  const b=ac.createBufferSource(),l=ac.createBiquadFilter(),g=ac.createGain();b.buffer=nb;b.loop=true;l.type=type;l.frequency.setValueAtTime(f,t);l.frequency.exponentialRampToValueAtTime(f2,t+len);
+  if(rise){g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(vol,t+len);g.gain.linearRampToValueAtTime(0,t+len+.01)}else{g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len)}
+  b.connect(l).connect(g).connect(m.bus);b.start(t,Math.random());b.stop(t+len+.03);
+}
+const kick=(m,t,v=.8)=>osc(m,t,150,.2,v,{type:'sine',lp:900,lp2:300,to:42,att:.002});
+const snare=(m,t,v=.4)=>{hiss(m,t,.15,v,'bandpass',1900,1300);osc(m,t,210,.09,v*.5,{type:'triangle',to:150,att:.002})};
+const brass=(m,t,n,len,v)=>osc(m,t,hz(n),len,v,{det:9,lp:3600,lp2:900,att:.014});
+function playStep(m,k,t){
+  const bar=k>>4,s=k%16,p=k/m.n,left=m.bars-bar,ch=CH[left%4],rt=ROOT[left%4],end=(m.n-k)*m.st,fin=end<=3.02,full=p>.55||bar>>2&1,S=m.st;
+  // gallop: long, short-short under everything
+  if(s%4!=1)osc(m,t,hz(rt+(s%8==6?12:0)),S*(s%4?.9:1.7),s%4?.2:.27,{lp:fin?1500:500+700*p,lp2:180});
+  if(s%4==0)kick(m,t,fin?.9:.75);
+  if(s%2==0)hiss(m,t,.045,s%4==2?.15:.07,'highpass',7500);else if(full)hiss(m,t,.03,.05,'highpass',8500);
+  if(p>.12&&s%8==4&&end>1.7)snare(m,t,.36+.12*p);
+  if(s==0)ch.forEach(n=>osc(m,t,hz(n),S*16,.035+.03*p,{det:12,lp:900+1500*p,lp2:800+1200*p,att:.09}));
+  // melody, up an octave once the race is well under way
+  if(full&&!fin){const i=[0,3,6,8,11,14].indexOf(s);if(i>=0){const q=[...ch,ch[0]+12],a=(bar%2?[1,2,3,2,1,2]:[0,1,2,3,2,3])[i];brass(m,t,q[a]+(p>.55?12:0),S*2.6,.085+.03*p)}}
+  else if(!fin&&s%2==0){const q=ch[[0,1,2,1][s/2%4]]+12;osc(m,t,hz(q),S*1.4,.07,{type:'square',lp:1500,lp2:500})}
+  // last three seconds: the champion's charge
+  if(fin){
+    if(!m.rise){m.rise=true;hiss(m,t,end,.34,'bandpass',500,7000,true);osc(m,t,110,end,.09,{det:16,lp:900,lp2:6000,to:440,att:end*.5})}
+    const c=1-end/3;brass(m,t,ch[k%3]+12+(c>.5?12:0),S*.95,.09+.06*c);
+    if(end<=1.7)snare(m,t,.14+.34*(1-end/1.7));else if(s%4==2)snare(m,t,.3);
+  }
+}
+function climax(m,t){
+  const b=m.st*4,hit=(at,ns,len,v)=>{ns.forEach(n=>brass(m,t+at,n,len,v));kick(m,t+at,1);snare(m,t+at,.4)};
+  osc(m,t,95,1.3,.9,{type:'sine',lp:600,lp2:200,to:30,att:.002});hiss(m,t,2.6,.5,'highpass',4200,2500);
+  hit(0,[48,60,64,67,72,76],b*1.4,.12);hit(b*1.5,[53,65,69,72,77],b*.45,.11);hit(b*2,[53,65,69,72,81],b*.9,.12);hit(b*3,[55,67,71,74,83],b*.9,.12);
+  hit(b*4,[48,60,64,67,72,79,84],b*4,.12);hiss(m,t+b*4,2.4,.42,'highpass',4200,2500);osc(m,t+b*4,hz(24),b*4,.5,{lp:500,lp2:120});
+  for(let i=0;i<4;i++){osc(m,t+i*b,hz([36,29,29,31][i]),b*.9,.26,{lp:900,lp2:200});if(i)kick(m,t+i*b,.8)}
+  for(let i=0;i<8;i++)snare(m,t+b*3+i*b/8,.1+.035*i);
+  [72,76,79,84,88,91,96].forEach((n,i)=>osc(m,t+b*4+i*b/8,hz(n),.5,.07,{type:'triangle',lp:6000,lp2:2500}));
+}
+function score(R){const m=R.mu,now=ac.currentTime;if(m.a0===null||Math.abs(m.a0+R.t-now)>.045)m.a0=now-R.t+.02;
+  while(m.k<m.n&&m.k*m.st<R.t+.14){const t=m.a0+m.k*m.st;if(t>now-.05)playStep(m,m.k,Math.max(t,now));m.k++}
+  if(m.k>=m.n&&!m.end&&m.secs<R.t+.14){m.end=true;climax(m,Math.max(now,m.a0+m.secs))}
+}
+function hoof(v){if(!ac)return;const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nb;f.type='lowpass';f.frequency.value=190+Math.random()*120;
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.09);s.connect(f).connect(g).connect(master);s.start(t,Math.random());s.stop(t+.1)}
+
+
+function tick(v){ // the pointer clicking over a peg
+  if(!ac)return;const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nb;f.type='bandpass';f.frequency.value=2300;f.Q.value=3;
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.045);s.connect(f).connect(g).connect(master);s.start(t,Math.random());s.stop(t+.05);tone(1250,0,.04,'triangle',v*.35)}
+
+/* ---------- wheel ---------- */
+const BADGE=new Path2D('M0 -238.1L21.6 -246.7L41.3 -234.5L64.1 -239.2L81.4 -223.8L104.7 -224.4L119.1 -206.2L142 -202.9L153.1 -182.4L175.1 -175.1L182.4 -153.1L202.9 -142L206.2 -119.1L224.4 -104.7L223.8 -81.4L239.2 -64.1L234.5 -41.4L246.7 -21.6L238.1 -0L246.7 21.6L234.5 41.4L239.2 64.1L223.8 81.4L224.4 104.7L206.2 119.1L202.9 142L182.4 153.1L175.1 175.1L153.1 182.4L142 202.9L119.1 206.2L104.7 224.4L81.4 223.8L64.1 239.2L41.3 234.5L21.6 246.7L0 238.1L-21.6 246.7L-41.3 234.5L-64.1 239.2L-81.4 223.8L-104.7 224.4L-119.1 206.2L-142 202.9L-153.1 182.4L-175.1 175.1L-182.4 153.1L-202.9 142L-206.2 119.1L-224.4 104.7L-223.8 81.4L-239.2 64.1L-234.5 41.4L-246.7 21.6L-238.1 -0L-246.7 -21.6L-234.5 -41.4L-239.2 -64.1L-223.8 -81.4L-224.4 -104.7L-206.2 -119.1L-202.9 -142L-182.4 -153.1L-175.1 -175.1L-153.1 -182.4L-142 -202.9L-119.1 -206.2L-104.7 -224.4L-81.4 -223.8L-64.1 -239.2L-41.3 -234.5L-21.6 -246.7ZM0 -238.1'),
+CUT=new Path2D('M0 -210.9C-116.3 -210.9 -210.9 -116.3 -210.9 0C-210.9 116.3 -116.3 210.9 0 210.9C116.3 210.9 210.9 116.3 210.9 0C210.9 -116.3 116.3 -210.9 0 -210.9M0 215C-118.5 215 -214.9 118.5 -214.9 0C-214.9 -118.5 -118.5 -215 0 -215C118.5 -215 214.9 -118.5 214.9 0C214.9 118.5 118.5 215 0 215M-141.6 -39.6L-157.7 -39.6L-157.7 -62.5L-141.6 -62.5C-139.7 -56.3 -136.1 -53.2 -130.8 -53.2C-126.9 -53.2 -125 -54.7 -125 -57.8C-125 -59.4 -125.7 -60.8 -127 -61.8C-128.5 -63 -131.5 -64.6 -136.1 -66.7C-141.9 -69.3 -146.2 -71.6 -149 -73.5C-151.5 -75.2 -153.7 -77.6 -155.5 -80.7C-157.3 -83.8 -158.3 -87.1 -158.3 -90.8C-158.3 -97.5 -156.1 -102.7 -151.8 -106.4C-147.5 -110.1 -142.2 -112 -136 -112C-129.7 -112 -124.4 -110.2 -120.1 -106.6L-120.1 -111.1L-103.9 -111.1L-103.9 -90.7L-119.8 -90.7C-121.8 -96.3 -125.3 -99.2 -130.2 -99.2C-133.7 -99.2 -135.5 -97.7 -135.5 -94.7C-135.5 -93.2 -135 -92.2 -134 -91.4C-133 -90.7 -129.9 -89 -124.7 -86.5C-117.7 -83 -113 -80.4 -110.6 -78.8C-109.4 -78 -108.2 -76.9 -106.9 -75.5C-105.7 -74.1 -104.6 -72.6 -103.8 -71.1C-101.9 -67.8 -101 -64.1 -101 -60.2C-101 -54.2 -103.2 -49.2 -107.7 -45C-112.1 -40.8 -117.7 -38.7 -124.5 -38.7C-130.8 -38.7 -136.5 -40.6 -141.6 -44.3ZM-141.6 -39.6M-54.4 -39.6L-92 -39.6L-92 -56.7L-86.6 -56.7L-86.6 -94L-92.1 -94L-92.1 -111.1L-54.4 -111.1L-54.4 -94L-59 -94L-59 -83.1L-42.5 -83.1L-42.5 -94L-47.1 -94L-47.1 -111.1L-9.4 -111.1L-9.4 -94L-14.8 -94L-14.8 -56.7L-9.4 -56.7L-9.4 -39.6L-47.1 -39.6L-47.1 -56.7L-42.5 -56.7L-42.5 -68.4L-59 -68.4L-59 -56.7L-54.4 -56.7ZM-54.4 -39.6M31.5 -75.5C31.5 -67.6 32.3 -62.2 33.8 -59.5C35.3 -56.7 37.6 -55.2 40.8 -55.2C43.9 -55.2 46.2 -56.6 47.8 -59.3C49.3 -62 50.1 -67.5 50.1 -75.5C50.1 -83.4 49.3 -88.7 47.8 -91.6C46.3 -94.4 44 -95.8 40.8 -95.8C37.7 -95.8 35.4 -94.4 33.8 -91.7C32.3 -89 31.5 -83.6 31.5 -75.5M0.5 -75.5C0.5 -81.5 2 -87.3 4.9 -92.8C7.8 -98.4 12.2 -103.1 18.3 -106.9C20.4 -108.2 22.7 -109.3 24.9 -110C27.2 -110.8 29.7 -111.4 32.4 -111.9C35 -112.3 37.8 -112.5 40.8 -112.5C53.6 -112.5 63.5 -108.8 70.5 -101.3C74 -97.6 76.6 -93.6 78.4 -89.2C80.2 -84.9 81.1 -80.4 81.1 -75.5C81.1 -65.6 77.5 -56.9 70.2 -49.6C62.9 -42.2 53.1 -38.5 40.8 -38.5C28.8 -38.5 19.1 -42 11.7 -48.9C4.2 -55.8 0.5 -64.6 0.5 -75.5M159.2 -39.6L91 -39.6L91 -56.7L96.6 -56.7L96.6 -94L90.9 -94L90.9 -111.1L159.2 -111.1L159.2 -88.2L140.4 -88.2L140.4 -94L124.2 -94L124.2 -83L138.3 -83L138.3 -68.4L124.2 -68.4L124.2 -56.7L140.4 -56.7L140.4 -62.5L159.2 -62.5ZM159.2 -39.6M-122.2 20.2L-129.5 20.2L-129.5 6.7L-97.6 6.7C-97.6 14.4 -98.1 20.3 -99.2 24.1C-100.3 27.7 -102.5 31.4 -105.9 35.2C-109.2 38.9 -113.2 41.6 -117.9 43.4C-122.7 45.1 -127.7 45.9 -133.1 45.9C-141.2 45.9 -148.5 44.6 -155.1 41.9C-161.7 39.3 -166.8 35 -170.4 29C-174 23.1 -175.8 16.4 -175.8 9.1C-175.8 -2.1 -172.2 -11 -164.8 -17.8C-157.6 -24.7 -148.7 -28.1 -138.1 -28.1C-129.3 -28.1 -122.4 -25.9 -117.4 -21.6L-117.4 -26.6L-100.2 -26.6L-100.2 -1.7L-117.4 -1.7C-118.9 -4.8 -120.9 -7.1 -123.3 -8.7C-125.7 -10.2 -128.5 -11 -131.8 -11C-136.3 -11 -139.6 -9.5 -141.7 -6.6C-143.8 -3.7 -144.9 1.8 -144.9 9.6C-144.9 17.5 -143.8 22.8 -141.6 25.6C-139.3 28.4 -136.1 29.9 -131.9 29.9C-125.4 29.9 -122.2 26.6 -122.2 20.2M-56 -8.5L-62.7 11.3L-49.9 11.3ZM-62.7 44.8L-91 44.8L-91 27.7L-85.5 27.7L-72.1 -9.5L-77.9 -9.5L-77.9 -26.6L-26.5 -26.6L-26.5 -9.5L-32.3 -9.5L-18.6 27.7L-13.4 27.7L-13.4 44.8L-50.7 44.8L-50.7 29.1L-44.4 29.1L-47.1 20.2L-65.4 20.2L-68.5 29.1L-62.7 29.1ZM-62.7 44.8M20 44.8L-7.7 44.8L-7.7 27.7L-2.2 27.7L-2.2 -9.5L-7.9 -9.5L-7.9 -26.6L35.2 -26.6L45.8 0.9L56.5 -26.6L99.4 -26.6L99.4 -9.5L93.8 -9.5L93.8 27.7L99.5 27.7L99.5 44.8L62.2 44.8L62.2 27.7L67.9 27.7L67.9 -12.2L46.4 44.8L35.7 44.8L14.3 -11.7L14.3 27.7L20 27.7ZM20 44.8M176.8 44.8L108.6 44.8L108.6 27.7L114.2 27.7L114.2 -9.5L108.5 -9.5L108.5 -26.6L176.8 -26.6L176.8 -3.8L158 -3.8L158 -9.5L141.8 -9.5L141.8 1.5L155.9 1.5L155.9 16L141.8 16L141.8 27.7L158 27.7L158 22L176.8 22ZM176.8 44.8M125 71.9L-124.1 71.9L-124.1 67.9L125 67.9ZM125 71.9M-124.1 91.4L-115.7 91.4L-107.1 107L-98.6 91.4L-90.2 91.4L-90.2 129.9L-98 129.9L-98 105.3L-107.1 121.2L-107.3 121.2L-116.3 105.4L-116.3 129.9L-124.1 129.9ZM-124.1 91.4M-52.6 114.5L-56.8 101.9L-61.1 114.5ZM-60.5 91.2L-52.9 91.2L-39.1 129.9L-47.3 129.9L-50.2 121.6L-63.5 121.6L-66.3 129.9L-74.3 129.9ZM-60.5 91.2M-23.2 91.4L-15.9 91.4L-1.1 113.9L-1.1 91.4L6.7 91.4L6.7 129.9L-0.1 129.9L-15.4 106.6L-15.4 129.9L-23.2 129.9ZM-23.2 91.4M25.7 91.4L33.7 91.4L33.7 129.9L25.7 129.9ZM25.7 91.4M52.7 91.4L60.7 91.4L60.7 122.6L76.3 122.6L76.3 129.9L52.7 129.9ZM52.7 91.4M111.5 114.5L107.3 101.9L103 114.5ZM103.6 91.2L111.2 91.2L125 129.9L116.8 129.9L113.9 121.6L100.6 121.6L97.8 129.9L89.7 129.9ZM103.6 91.2');
+const cv=$('cv'),c=cv.getContext('2d');let W=800,H=800,R=300,cx=400,cy=400,face=null,flick=0;
+const HUES=[['#e5243b','#fff'],['#ff9a1f','#1a1512'],['#19a55a','#fff'],['#f45fa8','#1a1512'],['#1c5fd6','#fff'],['#ffe45c','#1a1512'],['#7a3cc4','#fff'],['#20c3d0','#1a1512'],['#f4581c','#fff'],['#a6dc3c','#1a1512']];
+function hue(i,n){ // no two neighbours alike, also where the last slice meets the first
+  const k=HUES.length;return n%k==1&&i==n-1&&n>1?HUES[4]:HUES[i%k]}
+const font=z=>`800 ${z}px "Barlow Semi Condensed","Arial Narrow",sans-serif`;
+function build(){ // the turning part, drawn once and then only rotated
+  const n=ents.length,k=Math.min(devicePixelRatio||1,2),t=document.createElement('canvas'),s=Math.ceil(R*2*k);t.width=t.height=s;const g=t.getContext('2d');g.setTransform(k,0,0,k,s/2,s/2);
+  if(!n){g.fillStyle='#fff6d6';g.beginPath();g.arc(0,0,R*.9,0,TAU);g.fill();face=t;return}
+  const A=TAU/n,r=R*.9,hub=R*.23;
+  ents.forEach((e,i)=>{const [bg]=hue(i,n);g.fillStyle=bg;g.beginPath();g.moveTo(0,0);g.arc(0,0,r,i*A,(i+1)*A+(i<n-1?.004:0));g.closePath();g.fill()});
+  // soft light from the rim inwards, then white dividers
+  const q=g.createRadialGradient(0,0,hub,0,0,r);q.addColorStop(0,'#0003');q.addColorStop(.35,'#0000');q.addColorStop(.92,'#fff0');q.addColorStop(1,'#ffffff40');g.fillStyle=q;g.beginPath();g.arc(0,0,r,0,TAU);g.fill();
+  if(n>1){g.strokeStyle='#fff';g.lineWidth=Math.max(1,R*.004);for(let i=0;i<n;i++){g.beginPath();g.moveTo(0,0);g.lineTo(Math.cos(i*A)*r,Math.sin(i*A)*r);g.stroke()}}
+  // names read outwards to the rim, as large as the slice allows
+  const out=r*.965,len=out-hub*1.22;g.textBaseline='middle';g.textAlign='right';
+  ents.forEach((e,i)=>{let z=Math.min(R*.12,2*Math.sin(Math.min(A,2)/2)*r*.66),s=e.name;g.font=font(z);let w=g.measureText(s).width;
+    // the inner end of a long name must still fit between its two dividers
+    const fits=()=>w<=len&&z*.74<=2*Math.tan(Math.min(A,2)/2)*(out-w);
+    while(!fits()&&z>9){z*=.96;g.font=font(z);w=g.measureText(s).width}
+    while(w>len&&s.length>4){s=s.slice(0,-2).trimEnd()+'…';w=g.measureText(s).width}
+    g.save();g.rotate((i+.5)*A);g.fillStyle=hue(i,n)[1];g.fillText(s,out,z*.05);g.restore()});
+  face=t;
+}
+function size(){
+  const b=$('stage').getBoundingClientRect(),k=Math.min(devicePixelRatio||1,2);W=Math.max(200,b.width);H=Math.max(200,b.height);cv.width=W*k;cv.height=H*k;c.setTransform(k,0,0,k,0,0);
+  const head=document.querySelector('.top').offsetHeight,side=Math.max(10,W*.012);
+  R=Math.max(90,Math.min((W-side*2)/2,(H-head-16)/2.13));if(!strip.whole)R=Math.max(90,(H-head-16)/2.13);cx=W/2;cy=head+4+R*1.08+Math.max(0,H-head-16-R*2.13)*.4;
+  say($('now').textContent);build();paint(performance.now());
+}
+// Background state: ray angle, spark travel, and how lively it is (0 at rest, 1 in full spin). Every sky keeps black text readable.
+const bg={rot:0,fly:0,on:0,pace:0};
+const SKY=[[255,205,46],[255,160,72],[255,150,196],[110,220,232],[176,230,86],[255,176,120],[255,205,46]];
+function skyAt(u){const x=clamp(u,0,1)*(SKY.length-1),i=Math.min(SKY.length-2,Math.floor(x)),f=(k=>k*k*(3-2*k))(x-i),m=SKY[i].map((v,k)=>v+(SKY[i+1][k]-v)*f);
+  return[`rgb(${m.map(Math.round)})`,`rgb(${m.map(v=>Math.round(v+(255-v)*.24))})`]}
+const at=()=>ents.length?Math.floor(mod(-TAU/4-rot,TAU)/(TAU/ents.length))%ents.length:0;
+function paint(now){
+  // sunburst behind the wheel: turns against it and drifts through bright colours while it spins
+  const [base,ray]=skyAt(mode=='spin'?spin.t/SECS:0),far=Math.hypot(W,H);
+  c.fillStyle=base;c.fillRect(0,0,W,H);
+  c.save();c.translate(cx,cy);c.fillStyle=ray;for(let i=0;i<18;i++){const a=bg.rot+i*TAU/18;c.beginPath();c.moveTo(0,0);c.arc(0,0,far,a,a+TAU/36);c.fill()}
+  if(bg.on>.01)for(let i=0;i<72;i++){ // sparks flying out from behind the rim
+    const u=mod(bg.fly+i*.5698403,1),a=i*TAU*.7548777+bg.rot*.6,d=R*.9+u*(far*.75-R*.9),z=R*(.012+.034*u)*(1+i%3*.35);
+    c.globalAlpha=bg.on*Math.min(1,u*6)*(1-u*u)*.95;c.fillStyle=i%2?'#fff':HUES[i%10][0];c.save();c.translate(Math.cos(a)*d,Math.sin(a)*d);c.rotate(a+u*5);
+    if(i%3)c.fillRect(-z,-z*.6,z*2,z*1.2);else{c.beginPath();c.arc(0,0,z,0,TAU);c.fill()}c.restore()}
+  c.globalAlpha=1;
+  // housing with bulbs
+  c.fillStyle='#0002';c.beginPath();c.arc(0,R*.035,R,0,TAU);c.fill();c.fillStyle='#1a1512';c.beginPath();c.arc(0,0,R,0,TAU);c.fill();c.strokeStyle='#fff';c.lineWidth=R*.012;c.beginPath();c.arc(0,0,R*.985,0,TAU);c.stroke();
+  const fast=mode=='spin'||mode=='won',step=Math.floor(now/(fast?110:420));
+  for(let i=0;i<40;i++){const a=i/40*TAU,on=mode=='won'?step%2:(i+step)%(fast?4:2)==0;c.fillStyle=on?'#fff3b0':'#8a6a1c';c.beginPath();c.arc(Math.cos(a)*R*.945,Math.sin(a)*R*.945,R*.0165,0,TAU);c.fill()}
+  c.save();c.rotate(rot);if(face)c.drawImage(face,-R,-R,R*2,R*2);c.restore();
+  if(mode=='won'||mode=='done'){const n=ents.length,A=TAU/n,i=spin.i;c.fillStyle='#1a1512a6';c.beginPath();c.moveTo(0,0);c.arc(0,0,R*.9,rot+(i+1)*A,rot+i*A+TAU);c.closePath();c.fill();c.strokeStyle='#fff';c.lineWidth=R*.014;c.lineJoin='round';c.beginPath();c.moveTo(0,0);c.arc(0,0,R*.9,rot+i*A,rot+(i+1)*A);c.closePath();c.stroke()}
+  // hub
+  c.fillStyle='#0003';c.beginPath();c.arc(0,R*.012,R*.245,0,TAU);c.fill();c.save();const z=R*.48/494;c.rotate(Math.sin(rot)*0);c.scale(z,z);c.fillStyle='#fff';c.beginPath();c.arc(0,0,262,0,TAU);c.fill();c.fillStyle='#1a1512';c.fill(BADGE);c.fillStyle='#fff';c.fill(CUT);c.restore();
+  // pointer at the top, tip down
+  c.translate(0,-R*1.03);c.rotate(-TAU/4-flick*.32);c.fillStyle='#0003';c.beginPath();c.moveTo(-R*.17,R*.012);c.lineTo(R*.02,-R*.055);c.lineTo(R*.02,R*.085);c.fill();
+  c.fillStyle='#fff';c.strokeStyle='#1a1512';c.lineWidth=R*.012;c.lineJoin='round';c.beginPath();c.moveTo(-R*.17,0);c.lineTo(R*.02,-R*.07);c.lineTo(R*.02,R*.07);c.closePath();c.fill();c.stroke();c.fillStyle='#d9202e';c.beginPath();c.arc(-R*.015,0,R*.022,0,TAU);c.fill();
+  c.restore();
+  for(const b of bits){c.save();c.translate(b.x,b.y);c.rotate(b.r);c.fillStyle=b.c;c.fillRect(-b.s/2,-b.s/4,b.s,b.s/2);c.restore()}
+}
+
+/* ---------- spin ---------- */
+// Distance covered at time u (0..1): a short run-up, then one long slow-down that ends exactly at 1.
+const UP=.05,P=1.75,far1=UP/2,far2=(1-UP)/(P+1);
+const went=u=>(u<UP?u*u/(2*UP):far1+far2*(1-((1-u)/(1-UP))**(P+1)))/(far1+far2);
+const say=t=>{const e=$('now');e.style.fontSize='';e.textContent=t;const w=e.clientWidth;if(e.scrollWidth>w)e.style.fontSize=Math.max(18,parseFloat(getComputedStyle(e).fontSize)*w/e.scrollWidth*.98)+'px'};
+let timers=[];const later=(f,ms)=>timers.push(setTimeout(f,ms));
+const still=matchMedia('(prefers-reduced-motion:reduce)');
+const clock=s=>{$('clock').textContent=s>10||s===SECS?Math.ceil(s):s.toFixed(1);$('clock').classList.toggle('hurry',s<=3)};
+function ui(){
+  document.body.classList.toggle('spinning',mode!='idle');$('stop').hidden=mode!='spin';$('result').hidden=mode!='done';
+  if(mode=='idle'){clock(SECS);say(ents.length>1?'Tap to spin':'Add names to spin')}
+}
+function start(){
+  if(mode!='idle'&&mode!='done')return;refresh();if(ents.length<2||ents.length>MAX)return;
+  timers.forEach(clearTimeout);timers=[];stopMusic(spin?.mu);audio();bits=[];
+  // the winner: one fair draw, every slice equally likely; the wheel is then sent to stop inside that slice
+  const n=ents.length,i=Math.floor(rnd()*n),A=TAU/n,goal=-TAU/4-(i+.5+(rnd()-.5)*.74)*A;
+  spin={i,t:0,from:rot,by:mod(goal-rot,TAU)+TURNS*TAU,mu:null,last:-1,win:st.win.trim()};
+  mode='spin';spin.mu=newMusic(SECS);ui();size();bell();roar(.1);
+}
+function move(dt){
+  const s=spin;s.t=Math.min(SECS,s.t+dt);rot=s.from+s.by*went(s.t/SECS);clock(SECS-s.t);
+  if(s.mu)score({mu:s.mu,t:s.t});
+  const k=at();if(k!==s.last){const now=performance.now();if(s.last>=0&&now-(s.heard||0)>38){tick(.34);s.heard=now}flick=1;s.last=k;say(ents[k].name)}
+  if(s.t>SECS-3&&!s.hot){s.hot=true;roar(.32,1)}
+  if(s.t>=SECS)land();
+}
+function land(){
+  mode='won';ui();roar(.5,.1);if(!spin.mu)cheer();else score({mu:spin.mu,t:SECS});
+  say(ents[spin.i].name);later(finish,1700);
+}
+function finish(){
+  const w=ents[spin.i],win=spin.win;mode='done';roar(.05,1.8);
+  st.log.unshift({at:Date.now(),w:[w.name],off:st.rem,win});
+  if(st.rem){st.gone.push(w.name);st.names=ents.filter(e=>e!==w).map(e=>e.name).join('\n');$('names').value=st.names;undo=null}
+  $('who').textContent=w.name;$('wins').hidden=!win;$('wins').textContent='wins '+win+(/[.!?]$/.test(win)?'':'!');
+  refresh();ui();fitWho();const left=parse(st.names).length;$('next').disabled=left<2;$(left<2?'back':'next').focus({preventScroll:true});
+  if(!still.matches)bits=Array.from({length:150},()=>({x:Math.random()*W,y:-Math.random()*H*.8,s:8+Math.random()*10,r:Math.random()*6,vy:130+Math.random()*170,vx:-30+Math.random()*60,vr:-4+Math.random()*8,c:HUES[Math.random()*10|0][0]}));
+}
+function home(){timers.forEach(clearTimeout);timers=[];stopMusic(spin?.mu);spin=null;mode='idle';bits=[];roar(0,.3);refresh();ui();size()}
+let last=performance.now();
+function loop(now){
+  const dt=clamp((now-last)/1000,0,.25);last=now;flick*=Math.exp(-dt*16);
+  const r0=rot;
+  if(mode=='spin')move(dt);else if(mode=='idle'&&!still.matches)rot+=dt*.05;
+  if(!still.matches){const go=mode=='spin'||mode=='won',top=spin?spin.by/SECS*2.4:1,p=go&&dt?clamp((rot-r0)/dt/top,0,1):0;
+    bg.pace+=(p-bg.pace)*(1-Math.exp(-dt*3));bg.on+=((go?1:0)-bg.on)*(1-Math.exp(-dt*(go?2.5:1.6)));
+    bg.rot-=dt*(.04+bg.on*.22+bg.pace*1.1);bg.fly+=dt*(.03+bg.on*.12+bg.pace*.5)}
+  for(const b of bits){b.x+=b.vx*dt;b.y+=b.vy*dt;b.r+=b.vr*dt}if(bits.length)bits=bits.filter(b=>b.y<H+20);
+  paint(now);requestAnimationFrame(loop);
+}
+
+/* ---------- shared list ----------
+   On the website the list lives on the server (names.php): edits save by themselves and every visitor gets them.
+   Winners taken off after a spin are only taken off in this browser (st.gone), so a visitor's spin never shortens
+   the shared list. Anywhere else the list is kept in this browser. */
+const shared=/(^|\.)graphikamanila\.com$|^localhost$/.test(location.hostname);
+let dirty=false,busy=false,saveT=0,tries=0;
+const lines=t=>t.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+const note=(t,bad)=>{$('saved').textContent=t;$('saved').classList.toggle('bad',!!bad)};
+const without=(t,gone)=>{const l=lines(t);for(const g of gone){const i=l.findIndex(n=>n.toLowerCase()===g.toLowerCase());if(i>=0)l.splice(i,1)}return l.join('\n')};
+function edited(){ // any change made by hand
+  st.gone=[];if(!shared){note('Saved on this device');save();return}
+  const n=lines(st.names).length;clearTimeout(saveT);dirty=true;tries=0;save();
+  if(n<2||n>MAX){note('Not saved yet. The list needs 2 to 45 names.',1);return}
+  note('Saving…');saveT=setTimeout(push,700);
+}
+async function push(){
+  if(busy){saveT=setTimeout(push,300);return}
+  busy=true;const sent=st.names;let ok=false;
+  try{const q=await fetch('../names.php',{method:'POST',headers:{'Content-Type':'application/json','X-Raffle':'1'},body:JSON.stringify({names:sent})});if(q.ok){st.rev=(await q.json()).rev;ok=true}}catch(e){}
+  busy=false;
+  if(st.names!==sent)return; // edited again meanwhile: that edit has its own save on the way
+  if(ok){dirty=false;tries=0;note('Saved for everyone who opens this page');save()}
+  else{note('Could not save. Trying again…',1);saveT=setTimeout(push,Math.min(30000,2000*2**tries++))}
+}
+async function pull(first){
+  if(!shared||dirty||busy||mode!='idle'||(!first&&(document.hidden||document.activeElement===$('names'))))return;
+  try{const q=await fetch('../names.php',{cache:'no-store'});if(!q.ok)throw 0;const d=await q.json();
+    if(dirty||busy||mode!='idle'||(!first&&d.rev===st.rev))return;
+    if(d.rev!==st.rev&&!first)undo=null;st.rev=d.rev;const v=without(d.names??DEFAULT,st.gone);
+    if(v!==st.names){st.names=v;$('names').value=v;refresh()}else save();
+    note(d.rev?'Everyone who opens this page sees this list':'Edits save by themselves for everyone who opens this page');
+  }catch(e){if(first)note('Could not load the shared list. Showing the last one from this device.',1)}
+}
+
+/* ---------- panel ---------- */
+const parse=t=>t.split(/\r?\n/).map(l=>l.trim().replace(/\s+/g,' ')).filter(Boolean).map(name=>({name}));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+function refresh(){
+  const all=parse(st.names),n=all.length;
+  if(mode=='idle'||mode=='done'&&!spin){ents=all.slice(0,MAX)}
+  $('tally').textContent=n<2?(n?'1 name. Add at least one more to spin.':'No names yet. Add at least two.'):n>MAX?`${n} names. The most is 45, so remove ${n-MAX} to spin.`:`${n} of 45 names on the wheel`;
+  $('start').disabled=n<2||n>MAX;$('undo').hidden=undo===null;
+  $('mute').textContent=st.mute?'Sound off':'Sound on';$('mute').setAttribute('aria-pressed',st.mute);
+  $('none').hidden=!!st.log.length;$('copy2').hidden=$('wipe').hidden=!st.log.length;
+  $('log').replaceChildren(...st.log.map(r=>{const l=document.createElement('li'),s=document.createElement('span'),m=document.createElement('small');
+    s.textContent=r.w[0];m.textContent=(r.win?r.win+', ':'')+new Date(r.at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});s.append(m);l.append(s);
+    if(r.off){const b=document.createElement('button');b.textContent='Put back';b.onclick=()=>{st.names=[st.names.trimEnd(),...r.w].filter(Boolean).join('\n');$('names').value=st.names;r.off=false;const g=st.gone.indexOf(r.w[0]);if(g>=0)st.gone.splice(g,1);refresh()};l.append(b)}return l}));
+  save();if(mode=='idle'){ui();size()}
+}
+$('names').addEventListener('input',e=>{st.names=e.target.value;undo=null;refresh();edited()});
+const setNames=v=>{undo=st.names;st.names=v;$('names').value=v;refresh();edited()};
+$('def').onclick=()=>setNames(DEFAULT);$('clear').onclick=()=>setNames('');
+$('shuf').onclick=()=>setNames(lines(st.names).map(n=>[rnd(),n]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]).join('\n'));
+$('undo').onclick=()=>{st.names=undo;$('names').value=undo;undo=null;refresh();edited()};
+$('prize').oninput=e=>{st.win=e.target.value;save()};$('rem').onchange=e=>{st.rem=e.target.checked;save()};$('music').onchange=e=>{st.music=e.target.checked;save()};
+$('start').onclick=start;$('next').onclick=()=>{home();start()};$('back').onclick=$('stop').onclick=home;
+cv.onclick=e=>{const b=cv.getBoundingClientRect();if(mode=='idle'&&Math.hypot(e.clientX-b.left-cx,e.clientY-b.top-cy)<R)start()};
+cv.onpointermove=e=>{const b=cv.getBoundingClientRect();cv.style.cursor=mode=='idle'&&Math.hypot(e.clientX-b.left-cx,e.clientY-b.top-cy)<R?'pointer':''};
+$('mute').onclick=()=>{st.mute=!st.mute;if(ac)master.gain.value=st.mute?0:.8;refresh()};
+$('full').hidden=!$('screen').requestFullscreen;
+$('full').onclick=()=>{const p=document.fullscreenElement?document.exitFullscreen():$('screen').requestFullscreen();p?.catch?.(()=>{$('full').hidden=true})};
+const copy=async(b,txt)=>{const was=b.textContent;try{await navigator.clipboard.writeText(txt);b.textContent='Copied'}catch(e){b.textContent='Copy blocked'}setTimeout(()=>b.textContent=was,1500)};
+const line=r=>new Date(r.at).toLocaleString()+': '+r.w[0]+(r.win?' wins '+r.win:'');
+$('copy1').onclick=e=>copy(e.target,line(st.log[0]));$('copy2').onclick=e=>copy(e.target,st.log.map(line).join('\n'));
+let arm=0;$('wipe').onclick=e=>{if(arm){clearTimeout(arm);arm=0;st.log=[];e.target.textContent='Clear winners';refresh()}else{e.target.textContent='Press again to clear';arm=setTimeout(()=>{arm=0;e.target.textContent='Clear winners'},2500)}};
+$('prize').onkeydown=e=>{if(e.key=='Enter')e.target.blur()};
+addEventListener('keydown',e=>{if(e.code!='Space'||/INPUT|TEXTAREA|BUTTON/.test(e.target.tagName))return;e.preventDefault();start()});
+document.addEventListener('visibilitychange',()=>{if(!ac)return;document.hidden?ac.suspend():ac.resume();last=performance.now()});
+addEventListener('pagehide',()=>{const n=lines(st.names).length;if(shared&&dirty&&n>1&&n<=MAX)fetch('../names.php',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json','X-Raffle':'1'},body:JSON.stringify({names:st.names})}).catch(()=>{})});
+
+/* ---------- strip ---------- */
+function fitWho(){for(const e of [$('wl'),$('who'),$('wins')]){e.style.fontSize='';let z=parseFloat(getComputedStyle(e).fontSize);while(e.scrollWidth>e.clientWidth+1&&z>18){z*=.95;e.style.fontSize=z+'px'}}}
+const strip={pos:'start',whole:false};try{Object.assign(strip,JSON.parse(localStorage.getItem('raffle-strip')))}catch(e){}
+const place=()=>{$('screen').style.setProperty('--pos',strip.pos);try{localStorage.setItem('raffle-strip',JSON.stringify(strip))}catch(e){}};
+$('pos').value=strip.pos;$('pos').onchange=e=>{strip.pos=e.target.value;place()};place();
+let rest=0;const wake=()=>{document.body.classList.remove('quiet');clearTimeout(rest);rest=setTimeout(()=>document.body.classList.add('quiet'),2500)};
+addEventListener('pointermove',wake);addEventListener('pointerdown',wake);document.addEventListener('fullscreenchange',()=>{wake();if(mode=='done')fitWho()});wake();
+$('whole').checked=strip.whole;$('whole').onchange=e=>{strip.whole=e.target.checked;place();size()};
+
+const boot=d=>{if(mode!='idle')return;let s={};try{s=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}st={...DEF,log:[],gone:[],...s,...(d&&d.st||{})};
+  $('names').value=st.names;$('prize').value=st.win;$('rem').checked=st.rem;$('music').checked=st.music!==false;refresh();shared?pull(true):note('Saved on this device')};
+boot();
+const ro=new ResizeObserver(size);ro.observe($('stage'));document.fonts?.load?.(font(30)).then(size,()=>{});document.fonts?.ready.then(size);
+setInterval(pull,8000);addEventListener('focus',()=>pull());requestAnimationFrame(loop);
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({st}));if(hot?.ready)hot.ready(boot);else if(hot?.data)boot(hot.data);
+}
+</script>
+</body>
+</html>
