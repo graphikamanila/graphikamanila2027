@@ -30,6 +30,7 @@ main{height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) auto}
 .win h1{font-size:clamp(44px,11vw,190px);line-height:1;letter-spacing:-.035em;text-wrap:balance;overflow-wrap:anywhere}
 .win.long h1{font-size:clamp(36px,8vw,136px)}
 .win p{font-size:clamp(20px,3vw,46px)}
+.win .size{font-size:clamp(36px,min(8.5vw,17vh),140px);line-height:1.05;letter-spacing:-.02em}
 .win .tag{font-family:Bungee,Inter,sans-serif;font-weight:400;font-size:clamp(22px,3.4vw,54px)}
 .bar{position:relative;display:flex;justify-content:center;padding:3vh 20px calc(5vh + env(safe-area-inset-bottom))}
 button{font:400 clamp(30px,5vw,64px)/1 Bungee,Inter,sans-serif;min-width:min(86vw,7.4em);padding:.42em .7em .46em;border:0;border-radius:.24em;background:#fff;color:var(--blue);cursor:pointer;transition:background .4s,color .4s,transform .12s;font-variant-numeric:tabular-nums}
@@ -107,7 +108,7 @@ function finish(){
   pos=STEPS;paint();state='won';
   win.replaceChildren();
   const add=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;e.textContent=x;e.dir='auto';win.append(e)};
-  add('p','tag','Winner');add('h1','',winner[0]);if(winner[1])add('p','',winner[1]);
+  add('p','tag','Winner');add('h1','',winner[0]);if(winner[1])add('p','size',winner[1]);
   win.classList.toggle('long',winner[0].length>22);
   m.classList.add('won');go.disabled=false;go.textContent='Draw again';go.focus({preventScroll:true});
 }
