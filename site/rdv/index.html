@@ -15,7 +15,10 @@
 html,body{height:100%}
 body{background:var(--blue);color:#fff;font-family:Inter,"Noto Sans JP","Noto Sans Arabic",system-ui,sans-serif;font-weight:800;overflow:hidden}
 main{height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) auto}
-.reel{position:relative;overflow:hidden}
+.reel{position:relative;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.reel.held{cursor:grabbing}
+.run .reel,.won .reel{cursor:default}
+.won .reel{touch-action:auto;user-select:text;-webkit-user-select:text}
 .flood{position:fixed;inset:0;background:var(--sun);clip-path:var(--band);transition:clip-path .7s cubic-bezier(.7,0,.15,1)}
 .won .flood{clip-path:inset(0)}
 .rows{position:absolute;inset:0;transition:opacity .25s}
@@ -83,7 +86,7 @@ function size(n){
 }
 function paint(){
   if(!strip.length)return;
-  const p=calm?Math.round(pos):pos, base=Math.round(p), half=SLOTS>>1;
+  const p=calm&&state==='run'?Math.round(pos):pos, base=Math.round(p), half=SLOTS>>1;
   for(let i=base-half;i<=base+half;i++){
     const s=((i%SLOTS)+SLOTS)%SLOTS, n=strip[((i%strip.length)+strip.length)%strip.length][0];
     for(const l of layers){const d=l[s];
@@ -100,7 +103,7 @@ function draw(){
   while(s.length<STEPS+SLOTS)s.push(...(others.length?shuffle(others):[winner]));
   s.length=STEPS+SLOTS;
   s[STEPS]=winner; strip=s; pos=0;
-  m.classList.remove('won'); go.disabled=true; go.textContent=SECONDS; state='run'; t0=performance.now();
+  m.classList.remove('won');m.classList.add('run');held=null;vel=0;reel.classList.remove('held'); go.disabled=true; go.textContent=SECONDS; state='run'; t0=performance.now();
   setTimeout(finish,SECONDS*1000);
 }
 function finish(){
@@ -110,11 +113,25 @@ function finish(){
   const add=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;e.textContent=x;e.dir='auto';win.append(e)};
   add('p','tag','Winner');add('h1','',winner[0]);if(winner[1])add('p','size',winner[1]);
   win.classList.toggle('long',winner[0].length>22);
-  m.classList.add('won');go.disabled=false;go.textContent='Draw again';go.focus({preventScroll:true});
+  m.classList.remove('run');m.classList.add('won');go.disabled=false;go.textContent='Draw again';go.focus({preventScroll:true});
 }
+// Before the draw: swipe, drag or use the mouse wheel to browse the names. It never affects the draw.
+let held=null, lastY=0, lastT=0, vel=0;
+reel.addEventListener('pointerdown',e=>{if(state!=='idle'||held!==null||e.button)return;held=e.pointerId;lastY=e.clientY;lastT=e.timeStamp;vel=0;reel.setPointerCapture(held);reel.classList.add('held')});
+reel.addEventListener('pointermove',e=>{
+  if(e.pointerId!==held||state!=='idle')return;
+  const d=(lastY-e.clientY)/rowH, t=Math.max(1,e.timeStamp-lastT)/1000;
+  pos+=d;vel=vel*.6+Math.max(-40,Math.min(40,d/t))*.4;lastY=e.clientY;lastT=e.timeStamp;
+});
+function release(e){if(e.pointerId!==held)return;if(e.timeStamp-lastT>90)vel=0;held=null;reel.classList.remove('held')}
+reel.addEventListener('pointerup',release);reel.addEventListener('pointercancel',release);
+reel.addEventListener('wheel',e=>{if(state!=='idle')return;e.preventDefault();vel=0;pos+=e.deltaY*(e.deltaMode?30:1)/rowH},{passive:false});
 function frame(now){
   const dt=Math.min(.1,(now-last)/1000);last=now;
-  if(state==='idle'){if(!calm)pos+=dt*.7;paint()}
+  if(state==='idle'){
+    if(held===null){pos+=vel*dt;vel*=Math.exp(-dt*2.2);if(Math.abs(vel)<.7){vel=0;if(!calm)pos+=dt*.7}}
+    paint();
+  }
   else if(state==='run'){
     const u=Math.min(1,(now-t0)/(SECONDS*1000));
     pos=STEPS*(1-Math.pow(1-u,POWER));paint();
