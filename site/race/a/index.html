@@ -232,21 +232,18 @@ const parse=txt=>txt.split(/\r?\n/).map(l=>l.trim().replace(/\s+/g,' ')).filter(
 const draw=list=>list.map(e=>({...e,k:rnd()})).sort((a,b)=>a.k-b.k);
 
 /* ---------- sound ---------- */
-let ac,master,crowd,nb;
+let ac,master,nb;
 function audio(){
   if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}
     master=ac.createGain();const lim=ac.createDynamicsCompressor();lim.threshold.value=-4;lim.ratio.value=16;lim.attack.value=.002;const outg=ac.createGain();outg.gain.value=.78;master.connect(lim).connect(outg).connect(ac.destination);
-    nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-    const s=ac.createBufferSource(),f=ac.createBiquadFilter();s.buffer=nb;s.loop=true;f.type='bandpass';f.frequency.value=900;f.Q.value=.6;
-    crowd=ac.createGain();crowd.gain.value=0;s.connect(f).connect(crowd).connect(master);s.start();}
+    nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
   ac.resume?.().catch?.(()=>{});master.gain.value=st.mute?0:.8;
 }
-const roar=(v,t=.6)=>ac&&crowd.gain.setTargetAtTime(v,ac.currentTime,t);
 function tone(f,at,len,type='sawtooth',vol=.12){if(!ac)return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain(),l=ac.createBiquadFilter();
   o.type=type;o.frequency.value=f;l.type='lowpass';l.frequency.value=f*4;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.setValueAtTime(vol*.8,t+len*.6);g.gain.exponentialRampToValueAtTime(.001,t+len);
   o.connect(l).connect(g).connect(master);o.start(t);o.stop(t+len+.05)}
 const fanfare=()=>[[392,0,.16],[523,.18,.16],[659,.36,.16],[784,.54,.34],[659,.9,.16],[784,1.08,.7]].forEach(n=>tone(...n));
-const cheer=()=>{[[523,0,.18],[659,.16,.18],[784,.32,.18],[1047,.48,.8]].forEach(n=>tone(...n));roar(.5,.1)};
+const cheer=()=>{[[523,0,.18],[659,.16,.18],[784,.32,.18],[1047,.48,.8]].forEach(n=>tone(...n))};
 const bell=()=>{for(let i=0;i<7;i++){tone(1900,i*.09,.16,'square',.05);tone(2850,i*.09,.12,'sine',.05)}};
 /* Music: an original gallop in A minor. The tempo is fitted to the race length so that the last bar ends
    on the finish line, where it resolves into C major. Layers join as the race goes on. */
@@ -499,9 +496,9 @@ function start(){
   const runs=n<4?[]:cand.slice(0,nb).map((i,k)=>({i,a:from+k*bl-(k?bl*.12:0),b:from+(k+1)*bl}));
   runs.forEach(q=>mot[q.i].run=q);
   race={f,room,runs,order,prize:st.prize,secs:+st.secs,T,tot,mot,champ:f.findIndex(e=>e.r==0),t:0,tau:0,cam:0,p:f.map(()=>0),ph:f.map(()=>Math.random()*TAU),say:0,lead:-1,hoof:0,home:false};
-  mode='count';ui();size();fanfare();roar(.06);
+  mode='count';ui();size();fanfare();
   [3,2,1].forEach((d,i)=>later(()=>{$('count').textContent=d;tone(520,0,.18,'square',.06)},1300+i*750));$('count').textContent='';
-  later(()=>{mode='run';race.mu=newMusic(race.secs);ui();size();bell();roar(.14);say('off');last=performance.now();requestAnimationFrame(frame)},1300+2250);
+  later(()=>{mode='run';race.mu=newMusic(race.secs);ui();size();bell();say('off');last=performance.now();requestAnimationFrame(frame)},1300+2250);
 }
 let last=0;
 function frame(now){
@@ -524,21 +521,21 @@ function step(dt){
   const tgt=clamp(lx+g.S-W*(.7+.1*(1-R.room)),0,D+g.S-W*(.8+.1*(1-R.room)));R.cam+=(tgt-R.cam)*(1-Math.exp(-6*dt));
   R.hoof-=dt*slow;if(R.hoof<0){hoof(R.mu?.32:.5);R.hoof=[.07,.07,.07,.15][(R.hk=(R.hk||0)+1)%4]}
   const nm=k=>R.f[o[k]].name,ch=R.f[R.champ].name;
-  if(tau>R.T-4.6&&!R.home){R.home=true;roar(.3,1.5);say('home',{a:nm(0),b:nm(1)})}
-  if(tau>R.T-KICK+.45&&!R.kick){R.kick=true;roar(.45,.8);say('kick',{a:ch})}
+  if(tau>R.T-4.6&&!R.home){R.home=true;say('home',{a:nm(0),b:nm(1)})}
+  if(tau>R.T-KICK+.45&&!R.kick){R.kick=true;say('kick',{a:ch})}
   if(R.kick&&!R.pass&&o[0]==R.champ&&tau<R.T){R.pass=true;say('pass',{a:ch})}
   for(const q of R.runs){const l=q.b-q.a;
-    if(!q.s1&&tau>q.a+l*.3){q.s1=1;say('break',{a:R.f[q.i].name});R.say=R.t+2.8;R.lead=q.i;roar(.24,.6)}
-    if(!q.s2&&tau>q.a+l*.72){q.s2=1;say('fade',{a:R.f[q.i].name});R.say=R.t+2.4;roar(.14,1)}}
+    if(!q.s1&&tau>q.a+l*.3){q.s1=1;say('break',{a:R.f[q.i].name});R.say=R.t+2.8;R.lead=q.i}
+    if(!q.s2&&tau>q.a+l*.72){q.s2=1;say('fade',{a:R.f[q.i].name});R.say=R.t+2.4}}
   if(!R.home&&R.t>R.say&&R.t>1.8){say(o[0]!=R.lead?'change':Math.random()<.2&&o.length>3?'rear':'lead',{a:nm(0),b:nm(1),z:nm(o.length-1)});R.lead=o[0];R.say=R.t+2.6}
   tick(R.won?0:R.secs-R.t);if(R.mu)score(R);
   $('bar').firstChild.style.width=clamp(lx/D*100,0,100)+'%';
-  if(tau>=R.T&&!R.won){R.won=true;$('call').textContent=R.order[0].name+' is the champion!';R.mu?roar(.5,.1):cheer()}
+  if(tau>=R.T&&!R.won){R.won=true;$('call').textContent=R.order[0].name+' is the champion!';if(!R.mu)cheer()}
   paint(dt);
   if(tau>R.T+1.15)finish();
 }
 function finish(){
-  const R=race,w=[R.order[0]];mode='done';roar(.05,1.8);
+  const R=race,w=[R.order[0]];mode='done';
   const lines=w.map(e=>e.name);
   st.log.unshift({t:st.title.trim()||'Raffle derby',at:Date.now(),w:w.map(e=>e.name),lines,off:st.rem,prize:PRIZE[R.prize]?.[0]||''});
   if(st.rem){st.gone.push(...w.map(e=>e.name));const gone=new Set(w.map(e=>e.no));st.names=ents.filter(e=>!gone.has(e.no)).map(e=>e.name).join('\n');$('names').value=st.names;undo=null}
@@ -549,7 +546,7 @@ function finish(){
   if(!matchMedia('(prefers-reduced-motion:reduce)').matches){bits=Array.from({length:130},()=>({x:Math.random()*W,y:-Math.random()*H*.8,s:7+Math.random()*9,r:Math.random()*6,vy:120+Math.random()*160,vx:-30+Math.random()*60,vr:-4+Math.random()*8,c:SILK[Math.random()*20|0][0]}));let l=performance.now();
     const fall=now=>{if(mode!='done')return;const d=Math.min(.05,(now-l)/1000);l=now;for(const b of bits){b.x+=b.vx*d;b.y+=b.vy*d;b.r+=b.vr*d}bits=bits.filter(b=>b.y<H+20);paint(d);if(bits.length)requestAnimationFrame(fall)};requestAnimationFrame(fall)}
 }
-function home(){stopMusic(race?.mu);timers.forEach(clearTimeout);timers=[];mode='idle';race=null;bits=[];roar(0,.3);ui();size()}
+function home(){stopMusic(race?.mu);timers.forEach(clearTimeout);timers=[];mode='idle';race=null;bits=[];ui();size()}
 function pause(){if(mode=='run'){mode='paused';ac?.suspend?.();ui()}else if(mode=='paused'){mode='run';ac?.resume?.();ui();last=performance.now();requestAnimationFrame(frame)}}
 
 /* ---------- shared list ----------
