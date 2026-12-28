@@ -29,10 +29,14 @@ button:hover{filter:brightness(1.25)}button:disabled{opacity:.45;cursor:default;
 #app{display:grid;grid-template-columns:minmax(0,1fr) 370px;height:100%}
 #stage{position:relative;overflow:hidden;background:var(--sun)}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
-.top{position:absolute;left:0;right:0;top:0;display:flex;gap:8px;align-items:flex-start;padding:12px;pointer-events:none}
+.top{position:absolute;left:0;right:0;top:0;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;padding:12px;pointer-events:none}
 .top button{pointer-events:auto;flex:none}
 #clock{flex:none;background:var(--red);color:#fff;line-height:1;padding:.07em .16em .12em;border-radius:6px;font-size:clamp(40px,min(8vw,10vh),110px);min-width:2.6em;text-align:center;font-variant-numeric:tabular-nums}
 #clock.hurry{background:var(--ink);color:#ffe14a}
+/* prize under the timer: beside the wheel where there is room, otherwise a row of its own */
+#tag{order:8;flex:0 0 100%;text-align:center;font-weight:800;font-size:clamp(20px,min(4.4vw,4.6vh),58px);line-height:1.12;overflow-wrap:anywhere;text-wrap:balance;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;padding:0 4px}
+#tag span{font-weight:600}
+.side #tag{position:absolute;left:14px;top:calc(var(--below)*1px);width:calc(var(--room)*1px);text-align:left;font-size:clamp(24px,min(3vw,5vh),52px);-webkit-line-clamp:7}.side #tag span{display:block}
 #now{flex:1;text-align:center;font-size:clamp(28px,min(6vw,8vh),84px);line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:.1em 0}
 .spinning #app{grid-template-columns:minmax(0,1fr)}.spinning #panel{display:none}
 @media(max-width:1000px),(max-aspect-ratio:1/1){#app{grid-template-columns:minmax(0,1fr);height:auto}#stage{height:min(112vw,74vh);min-height:400px}
@@ -51,6 +55,7 @@ button:hover{filter:brightness(1.25)}button:disabled{opacity:.45;cursor:default;
     <h1 class="vh">Raffle wheel</h1>
     <div id="clock" class="slab" role="timer" aria-label="Time left">15</div>
     <div id="now" class="slab"></div>
+    <div id="tag" hidden><span>Prize:</span> <b></b></div>
   </div>
   <div id="ctl">
     <button id="stop" hidden>Cancel</button>
@@ -130,7 +135,7 @@ label{font-weight:600;display:block}
 .a #wl{font-size:9.4cqw}.a #who{font-size:18cqw;overflow-wrap:normal;margin:1cqw 0 2cqw}.a #wins{font-size:7cqw;line-height:1.12}
 .a .card{position:relative}.a .acts button{font-size:16px}.a #screen:fullscreen .acts{position:absolute;left:0;right:0;top:100%;transition:opacity .3s}
 .a #pos{width:100%;min-height:44px;border-radius:6px;padding:9px 12px;margin-top:4px;font:inherit;background:#fff;color:#1a1512;border:2px solid #1a1512}
-.a #now{flex:0 0 100%;order:9;font-size:12cqw;margin-top:4px}
+.a #tag{font-size:6.6cqw;margin-top:8px}.a #now{flex:0 0 100%;order:9;font-size:12cqw;margin-top:2px}
 @media(max-width:900px){.a #app{grid-template-columns:minmax(0,1fr);height:auto}.a #screen{height:min(88vh,150vw)}.a.spinning #screen{height:100vh;height:100dvh}}
 </style>
 <script>
@@ -285,8 +290,13 @@ function build(){ // the turning part, drawn once and then only rotated
 }
 function size(){
   const b=$('stage').getBoundingClientRect(),k=Math.min(devicePixelRatio||1,2);W=Math.max(200,b.width);H=Math.max(200,b.height);cv.width=W*k;cv.height=H*k;c.setTransform(k,0,0,k,0,0);
-  const head=document.querySelector('.top').offsetHeight,side=Math.max(10,W*.012);
-  R=Math.max(90,Math.min((W-side*2)/2,(H-head-16)/2.13));cx=W/2;cy=head+4+R*1.08+Math.max(0,H-head-16-R*2.13)*.4;
+  const top=document.querySelector('.top'),side=Math.max(10,W*.012),win=(spin?spin.win:st.win.trim());
+  $('tag').hidden=!win;$('tag').lastChild.textContent=win;
+  const fit=()=>{const head=top.offsetHeight;R=Math.max(90,Math.min((W-side*2)/2,(H-head-16)/2.13));cx=W/2;cy=head+4+R*1.08+Math.max(0,H-head-16-R*2.13)*.4};
+  // try the prize beside the wheel first; if the gap is too narrow, give it its own row under the timer
+  top.classList.add('side');fit();const room=cx-R*1.02-30;
+  if(win&&room<240){top.classList.remove('side');fit()}
+  else{top.style.setProperty('--room',Math.max(0,room));top.style.setProperty('--below',$('clock').offsetTop+$('clock').offsetHeight+16)}
   say($('now').textContent);build();paint(performance.now());
 }
 // Background state: ray angle, spark travel, and how lively it is (0 at rest, 1 in full spin). Every sky keeps black text readable.
@@ -426,7 +436,7 @@ const setNames=v=>{undo=st.names;st.names=v;$('names').value=v;refresh();edited(
 $('def').onclick=()=>setNames(DEFAULT);$('clear').onclick=()=>setNames('');
 $('shuf').onclick=()=>setNames(lines(st.names).map(n=>[rnd(),n]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]).join('\n'));
 $('undo').onclick=()=>{st.names=undo;$('names').value=undo;undo=null;refresh();edited()};
-$('prize').oninput=e=>{st.win=e.target.value;save()};$('rem').onchange=e=>{st.rem=e.target.checked;save()};$('music').onchange=e=>{st.music=e.target.checked;save()};
+$('prize').oninput=e=>{st.win=e.target.value;save();size()};$('rem').onchange=e=>{st.rem=e.target.checked;save()};$('music').onchange=e=>{st.music=e.target.checked;save()};
 $('start').onclick=start;$('next').onclick=()=>{home();start()};$('back').onclick=$('stop').onclick=home;
 cv.onclick=e=>{const b=cv.getBoundingClientRect();if(mode=='idle'&&Math.hypot(e.clientX-b.left-cx,e.clientY-b.top-cy)<R)start()};
 cv.onpointermove=e=>{const b=cv.getBoundingClientRect();cv.style.cursor=mode=='idle'&&Math.hypot(e.clientX-b.left-cx,e.clientY-b.top-cy)<R?'pointer':''};
