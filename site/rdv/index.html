@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#1433d6">
+<title>RDV Raffle Draw</title>
+<link rel="icon" href="/assets/favicon.ico">
+<style>
+@font-face{font-family:Bungee;src:url(/assets/fonts/bungee-400.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Inter;font-weight:800;src:url(/assets/fonts/inter-800.woff2) format("woff2");font-display:swap}
+:root{--blue:#1433d6;--sun:#ffdf3d;--row:clamp(64px,13vh,132px)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--blue);color:#fff;font-family:Inter,"Noto Sans JP","Noto Sans Arabic",system-ui,sans-serif;font-weight:800;overflow:hidden}
+main{height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) auto}
+.reel{position:relative;overflow:hidden}
+.flood{position:fixed;inset:0;background:var(--sun);clip-path:var(--band);transition:clip-path .7s cubic-bezier(.7,0,.15,1)}
+.won .flood{clip-path:inset(0)}
+.rows{position:absolute;inset:0;transition:opacity .25s}
+.won .rows{opacity:0}
+.layer{position:absolute;inset:0}
+.r{position:absolute;left:0;right:0;top:50%;height:var(--row);margin-top:calc(var(--row)/-2);display:flex;align-items:center;justify-content:center;white-space:nowrap;will-change:transform;line-height:1.1}
+.out{color:#fff}
+.in{color:var(--blue);clip-path:inset(calc(50% - var(--row)/2) 0)}
+.out .r{opacity:.5}
+.win{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.5vh;padding:0 5vw;text-align:center;color:var(--blue);opacity:0;visibility:hidden}
+.won .win{opacity:1;visibility:visible;transition:opacity .35s .4s}
+.win h1{font-size:clamp(44px,11vw,190px);line-height:1;letter-spacing:-.035em;text-wrap:balance;overflow-wrap:anywhere}
+.win.long h1{font-size:clamp(36px,8vw,136px)}
+.win p{font-size:clamp(20px,3vw,46px)}
+.win .tag{font-family:Bungee,Inter,sans-serif;font-weight:400;font-size:clamp(22px,3.4vw,54px)}
+.bar{position:relative;display:flex;justify-content:center;padding:3vh 20px calc(5vh + env(safe-area-inset-bottom))}
+button{font:400 clamp(30px,5vw,64px)/1 Bungee,Inter,sans-serif;min-width:min(86vw,7.4em);padding:.42em .7em .46em;border:0;border-radius:.24em;background:#fff;color:var(--blue);cursor:pointer;transition:background .4s,color .4s,transform .12s;font-variant-numeric:tabular-nums}
+button:active{transform:scale(.97)}
+button:disabled{background:transparent;color:#fff;cursor:default}
+.won button{background:var(--blue);color:#fff}
+button:focus-visible{outline:4px solid currentColor;outline-offset:5px}
+@media(prefers-reduced-motion:reduce){.flood,.rows,.won .win{transition:none}}
+</style>
+</head>
+<body>
+<main id="m">
+  <div class="flood"></div>
+  <div class="reel" id="reel">
+    <div class="rows" aria-hidden="true"><div class="layer out"></div><div class="layer in"></div></div>
+    <div class="win" id="win" aria-live="assertive"></div>
+  </div>
+  <div class="bar"><button id="go" type="button">Draw</button></div>
+</main>
+<script>
+// [name, size]. Everyone who commented a shoe size, once each.
+const PEOPLE=[
+["Ace Obeda", "Size 8.5"],
+["Addison Baja", "Size 6"],
+["Aldin Agapay", "Size 9.5"],
+["Alex Arce", "EU 38"],
+["Alfred Menas Prepotente", "Size 11"],
+["Allan Calaste", "Size 8"],
+["Allen Leights Rafael Dizon", "Size 10"],
+["Alleyezonme Nadroj", "Size 8 men's"],
+["Amman Desepeda", "EU 42"],
+["Angelo Luis", "Size 9.5"],
+["Arbee Mortel", "Size 10.5"],
+["Arnold Maliquid", "Size 10.5"],
+["Arnold Relano", "Size 10"],
+["Arnulf Garces", "Size 11"],
+["Astars Jerom", "Size 9.5"],
+["Benedick Cordova Gabona", "Size 8.5"],
+["Bhaby Bataan Himzon - Espiritu", "EU 42"],
+["Bimbi Dumadapat", "EU 41"],
+["Bn Hard", "Size 8.5"],
+["Bong Pebra", "Size 8.5"],
+["Bonifacio Johnwade", "Size 8.5"],
+["Carl Michael", "Size 9"],
+["Carl Sandrino", "Size 8.5"],
+["Cedrick Elijah Asis Ebreo", "Size 9.5"],
+["Chard Chasel", "Size 8.5"],
+["Christian Carriedo", "Size 9"],
+["Christian Dave Villanera", "EU 38"],
+["Christian Grey Cardenio", "Size 8.5"],
+["Christian John Handumon", "Size 8.5"],
+["Christian June Caincay", "EU 43"],
+["Cirilo Delfin", "Size 9"],
+["CLey Arellaga III", "Size 10.5"],
+["Clive Tegio", "Size 11"],
+["Crisann A Obciana", "Size 11"],
+["Cuenca Arthur", "Size 9"],
+["Cyril Justin Verde", "Size 9"],
+["Dandan Mayani Suarez", "Size 9"],
+["Dave Maranan", "Size 10"],
+["Dayang Torres", "Size 10.5"],
+["Deborah Carasaquit Villaluna", "Size 7.5 women's"],
+["Deck Gonzales", "Size 10"],
+["Dexter Nunez", "Size 9"],
+["Dnom Yar", "Size 9.5"],
+["Dood's Lob", "Size 9"],
+["Dunhill Johari Talpis", "Size 8.5"],
+["Déyana Rose", "Size 7.5 women's"],
+["Efrenette Canoy", "Size 10.5"],
+["Ej Thomas Estudillo", "Size 9"],
+["Eliezer Redondo", "Size 8.5"],
+["Ellimac Lim", "Size 8"],
+["Em Adriano", "Size 9 men's"],
+["Emman Santillan Esteves", "Size 9"],
+["Eric Delagente", "Size 8.5 men's"],
+["Eric Parcz", "Size 9.5 men's"],
+["Erika Pamela Atienza Endaya", "EU 38"],
+["Ernel Medina", "Size 8.5"],
+["Froi Del Rosario", "Size 10"],
+["Gabriel Lorena", "Size 13"],
+["Gem Obregon", "Size 7 men's"],
+["Gil Espedilla", "Size 11"],
+["Gilmar Candelariø", "Size 9.5"],
+["Hikaru Santelices", "Size 9.5"],
+["Hubert Davis", "Size 8"],
+["Ian Mabini", "EU 43"],
+["J Hefferson Ovarb", "Size 8"],
+["Jacoba Johnpaul", "EU 43"],
+["James Railey", "Size 8"],
+["Jan Francis J. Cornista", "EU 41"],
+["Janiel Kamid", "EU 41"],
+["Japp Gil", "EU 41"],
+["Jay Primo Solmiano", "Size 10"],
+["Jay Van Semilla", "Size 7"],
+["Jayjay Calongui", "EU 41"],
+["Jearome Reyes", "Size 10"],
+["Jeffrey Florentino", "Size 9"],
+["Jeffrey Zabuco", "Size 7"],
+["Jenhil Godin Neric", "Size 8.5"],
+["Jeremiah Carian", "Size 8.5"],
+["Jericoh Crespo", "Size 9.5"],
+["Jerlon Roderos Rivas", "Size 10.5"],
+["Jerome Llegue", "Size 9.5"],
+["Jerwenn Magsanay", "Size 10"],
+["Jeryl Manansala", "Size 9"],
+["Jessie Alva Astrera", "Size 8 or 8.5"],
+["Jessie Collera", "Size 10"],
+["Jhamiel Mendrez", "Size 9.5"],
+["Jhello Daniel Ege", "Size 10.5"],
+["Jhun Nalam Nueva", "Size 8.5"],
+["Jhxy Jhay", "Size 7"],
+["Jm Sanpedro Thyro", "Size 8.5"],
+["Joel Miranda", "Size 10.5 men's"],
+["Joel Palapal", "Size 12.5"],
+["Johanna Faye Tria-Lopez", "Size 8.5"],
+["John C Nug", "Size 8"],
+["John Carl Airon Abogado", "Size 8"],
+["John Marc Baltazar", "Size 10"],
+["John Montinola", "Size 9"],
+["John Paul C Bagtas", "Size 9.5"],
+["John Reiner Lapuz", "Size 9"],
+["John Wilbert Piloto", "Size 8.5"],
+["Johnpaul Dangat", "EU 36 women's"],
+["Johnpaul Mogol", "Size 8.5"],
+["Jomar E Germina", "EU 45"],
+["Jon-lor Orendain", "Size 8"],
+["Joni C Mondelo", "EU 42-43"],
+["Joseph Villabeza Orbigo", "Size 8.5"],
+["Joy Aquias", "Size 7 women's"],
+["JoYee Balbastro", "Size 7 women's"],
+["Judy Ann", "Size 9 men's"],
+["Jules Austine Cabanela", "EU 43"],
+["Karl Andrei Zamudio", "Size 8 men's"],
+["Kath Patiño", "Size 8 women's"],
+["Kem Macamillion", "Size 9"],
+["Kendrick", "Size 8.5"],
+["Kenneth Cabahug", "Size 11"],
+["Kent Villegas", "Size 12 men's"],
+["Kerwin Noha Mandal", "Size 11"],
+["Kevin Medina", "Size 9"],
+["Kiko Matsing", "Size 9.5"],
+["Kim Avitas", "Size 10.5"],
+["King Andrei", "Size 9"],
+["Koy Bakez", "Size 8"],
+["Kram Zidac", "Size 8"],
+["Kuya Wise", "Size 11.5"],
+["Lawrence Nengasca Casilang", "EU 45"],
+["Leed Jamal", "Size 12"],
+["Leo Nasol", "Size 9"],
+["Lester Mejos Gatmaitan", "Size 7"],
+["Lhendonn Glimpse", "Size 7 men's"],
+["London Pavia", "EU 40"],
+["Lorenz Orprecio", "Size 8"],
+["Lucky Cervantes", "Size 10"],
+["Luigi Santiago", "Size 7.5"],
+["MaCi San", "Size 11"],
+["Makie Torrejos", "Size 10.5"],
+["Malcolm Ellis", "Size 8.5"],
+["Manalo Raymart", "Size 9"],
+["Marc Mangahas", "Size 14"],
+["Marcus Axel", "Size 5.5 men's"],
+["Marcus Santos", "Size 8 men's"],
+["Mark Angelo Manuel", "Size 9.5"],
+["Mark Ryan Iguiron", "Size 10.5"],
+["Marlon Fortes", "Size 8.5"],
+["Martin Ken", "Size 8"],
+["Mayong De Vera", "Size 10"],
+["Mental Sick", "Size 9"],
+["Mhar Manzo", "Size 6 women's"],
+["Mhel Poblete", "Size 7"],
+["Michael Llanes Grimalt", "Size 9.5"],
+["Mico Abejero", "Size 10"],
+["Mik Mali", "EU 39"],
+["Misyel Leysim", "EU 37 women's"],
+["Moki Moks", "Size 9.5 men's"],
+["Mon Echon Bañez", "Size 11"],
+["Muhammad Reza Villaflor Disomangcop", "Size 9.5"],
+["Mylene Lastrilla", "Size 6"],
+["Nanie Geronimo Alcomendas", "EU 43"],
+["Nhoj Odnores", "Size 8"],
+["Nicolett Cea", "Size 7 women's"],
+["Oyedz Sncbt", "Size 8.5"],
+["Paring Dean", "EU 45"],
+["Patrick De Vera", "Size 7 men's"],
+["Paul Bermudez", "Size 10"],
+["Paul de Villa", "Size 9"],
+["Paul Diaz", "Size 12"],
+["Pedro Alegre", "Size 8.5"],
+["Percival Garcia Rodriguez", "Size 8.5"],
+["Peter Berioso", "Size 9.5 men's"],
+["Prince Gerald Oñate", "Size 9.5"],
+["Qrs Nicpone", "Size 9"],
+["RaLph Ramon Losloso", "Size 11"],
+["Ray Jasn Abella Domingo", "Size 9.5"],
+["Raymond Beringuel", "Size 8"],
+["Raymond Pallaya", "EU 42"],
+["Rchy Arriola", "Size 8"],
+["Renan Lopez", "Size 12"],
+["Renzo Merendad", "Size 8.5"],
+["Reydan Pargas", "Size 9.5"],
+["Ric Gemora Hernandez", "Size 9.5"],
+["Rich Villanueva", "Size 8 men's"],
+["Rky Oc", "Size 12"],
+["Rockpa Joe", "EU 42"],
+["Roel Esteves", "Size 9"],
+["Ronald Macavinta", "Size 9.5"],
+["Ronel Espejo", "Size 8"],
+["Ronnie G. Zonio", "Size 10"],
+["Ronniel Zenarosa", "Size 9"],
+["Rosaire Suero Calucag III", "Size 9.5"],
+["Ryan Mayores", "Size 9.5"],
+["Ryan Rodolfo", "Size 10"],
+["Ryan Ruelo", "Size 10"],
+["Rycher Christian Alfonso", "Size 10.5"],
+["Ryân Dësuasido", "Size 10.5"],
+["Sakatti Al Algazer", "Size 9"],
+["Sean Padilla", "Size 9"],
+["Sejo Battousai", "Size 11"],
+["Sid Scotty", "Size 9"],
+["Sleepy Prxnxx", "Size 8.5"],
+["SLur Pee", "Size 7"],
+["Sovida Jejomar", "Size 10"],
+["Stephen Mayhew", "Size 9"],
+["Tey Santiago", "Size 9"],
+["Treb Seyer", "Size 9.5"],
+["Val Remoto", "Size 8 men's"],
+["Valentino Narag Cordova", "Size 10.5"],
+["Victor Libanan Jr.", "Size 9 men's"],
+["Vin Augusto", "Size 9.5"],
+["Vlade Mark Navarro", "Size 10.5 men's"],
+["Vladimir Malihan", "Size 10.5"],
+["Ward Camania Peralta", "Size 9 men's"],
+["Wilyross de Vera", "Size 8.…"],
+["Ykcam Gab", "Size 9"],
+["Yves Stephen Gonzales Rivero", "Size 9"],
+["Zandrex Acosta", "Size 11 men's"],
+["Zorn Zorn", "Size 11"],
+["Zyldjan Rosales", "Size 8.5"],
+["جون ألبرت جون ألبرت", "EU 38"],
+["ジョン アルベルト エヴィテ", "Size 9.5"]
+];
+const SECONDS=15, STEPS=150, POWER=2.2, SLOTS=11;
+const $=id=>document.getElementById(id), m=$('m'), reel=$('reel'), win=$('win'), go=$('go');
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+// Unbiased pick: every remaining name has exactly the same chance.
+function rnd(n){const a=new Uint32Array(1),lim=Math.floor(4294967296/n)*n;do crypto.getRandomValues(a);while(a[0]>=lim);return a[0]%n}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+let pool=PEOPLE.slice(), strip=shuffle(PEOPLE), pos=0, state='idle', t0=0, winner=null, last=0;
+const layers=[...document.querySelectorAll('.layer')].map(l=>Array.from({length:SLOTS},()=>{const d=document.createElement('div');d.className='r';d.dir='auto';l.append(d);return d}));
+const ctx=document.createElement('canvas').getContext('2d');let rowH=100,fit=new Map();
+function measure(){
+  rowH=layers[0][0].offsetHeight;fit.clear();
+  const r=reel.getBoundingClientRect(),c=r.top+r.height/2;
+  m.style.setProperty('--band',`inset(${c-rowH/2}px 0 ${innerHeight-c-rowH/2}px 0)`);
+  layers.flat().forEach(d=>d.dataset.k='');
+}
+function size(n){
+  if(!fit.has(n)){ctx.font='800 100px '+getComputedStyle(document.body).fontFamily;fit.set(n,Math.min(rowH*.62,innerWidth*.085,innerWidth*.9/ctx.measureText(n).width*100))}
+  return fit.get(n);
+}
+function paint(){
+  const p=calm?Math.round(pos):pos, base=Math.round(p), half=SLOTS>>1;
+  for(let i=base-half;i<=base+half;i++){
+    const s=((i%SLOTS)+SLOTS)%SLOTS, n=strip[((i%strip.length)+strip.length)%strip.length][0];
+    for(const l of layers){const d=l[s];
+      if(d.dataset.k!==n){d.dataset.k=n;d.textContent=n;d.style.fontSize=size(n)+'px'}
+      d.style.transform=`translateY(${(i-p)*rowH}px)`}
+  }
+}
+function draw(){
+  if(state==='run')return;
+  if(!pool.length)pool=PEOPLE.slice();
+  winner=pool.splice(rnd(pool.length),1)[0];
+  // Reel of shuffled names that lands on the winner; the winner appears nowhere else on it.
+  const s=shuffle(PEOPLE.filter(x=>x!==winner)).slice(0,STEPS+SLOTS);
+  s[STEPS]=winner; strip=s; pos=0;
+  m.classList.remove('won'); go.disabled=true; go.textContent=SECONDS; state='run'; t0=performance.now();
+  setTimeout(finish,SECONDS*1000);
+}
+function finish(){
+  if(state!=='run')return;
+  pos=STEPS;paint();state='won';
+  win.replaceChildren();
+  const add=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;e.textContent=x;e.dir='auto';win.append(e)};
+  add('p','tag','Winner');add('h1','',winner[0]);add('p','',winner[1]);
+  win.classList.toggle('long',winner[0].length>22);
+  m.classList.add('won');go.disabled=false;go.textContent='Draw again';go.focus({preventScroll:true});
+}
+function frame(now){
+  const dt=Math.min(.1,(now-last)/1000);last=now;
+  if(state==='idle'){if(!calm)pos+=dt*.7;paint()}
+  else if(state==='run'){
+    const u=Math.min(1,(now-t0)/(SECONDS*1000));
+    pos=STEPS*(1-Math.pow(1-u,POWER));paint();
+    go.textContent=Math.max(1,Math.ceil(SECONDS*(1-u)));
+  }
+  requestAnimationFrame(frame);
+}
+go.addEventListener('click',draw);
+addEventListener('resize',()=>{measure();paint()});
+measure();document.fonts.ready.then(measure);requestAnimationFrame(frame);
+</script>
+</body>
+</html>
