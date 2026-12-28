@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Raffle derby strip</title>
 <meta name="robots" content="noindex">
-<meta name="claude:search" content="Strip version: a 360 by 1080 column on a wide screen. A horse race raffle game and random name picker. Type or paste 2 to 45 entrants, set race length, then watch named horses with jockeys gallop until one champion charges from behind to win. Bright illustrated racecourse with large Shoe Game Manila logos pressed into the dirt track, a prize picker with pictures, a countdown clock, music, sounds and confetti. Also: raffle draw, prize draw, giveaway wheel alternative, horse race timer.">
+<meta name="claude:search" content="Strip version: a 720 by 1080 column on a wide screen. A horse race raffle game and random name picker. Type or paste 2 to 45 entrants, set race length, then watch named horses with jockeys gallop until one champion charges from behind to win. Bright illustrated racecourse with large Shoe Game Manila logos pressed into the dirt track, a prize picker with pictures, a countdown clock, music, sounds and confetti. Also: raffle draw, prize draw, giveaway wheel alternative, horse race timer.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow+Semi+Condensed:wght@500;600;700;800&display=swap">
 <style>
 /* Race day in full sun: turf green panel, terracotta dirt, white rail, rosette red accent. One palette in both themes. */
@@ -145,14 +145,14 @@ textarea{height:210px;resize:vertical;line-height:1.4;display:block}
 </section>
 </main>
 <style>
-/* Strip: always one third as wide as it is tall, so 360 x 1080 on a 1080-high screen. Sizes inside follow the strip (cqw, cqh). */
+/* Strip: always two thirds as wide as it is tall, so 720 x 1080 on a 1080-high screen. Sizes inside follow the strip (cqw, cqh). */
 .a #app{display:grid;grid-template-columns:auto minmax(0,560px);height:100%;justify-content:start}
-.a #screen{height:100vh;height:100dvh;background:#000;display:flex;justify-content:center;overflow:hidden}
-.a #stage{height:100%;width:auto;min-height:0;aspect-ratio:1/3;flex:none;container-type:size}
+.a #screen{height:100vh;height:100dvh;background:#000;display:flex;justify-content:center;align-items:center;overflow:hidden}
+.a #stage{height:min(100%,150vw);width:auto;min-height:0;aspect-ratio:2/3;flex:none;container-type:size}
 .a.racing #app{grid-template-columns:minmax(0,1fr)}
 .a.racing #screen,.a #screen:fullscreen{width:100%;justify-content:var(--pos,start)}
 .a .top{padding:10px 10px 0;gap:0;justify-content:center;flex-wrap:wrap}.a #sp{display:none}
-.a #clock{font-size:24cqw;margin:0}
+.a #clock{font-size:13.5cqw;margin:0}
 .a #ctl{position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:center;gap:8px;z-index:3;transition:opacity .3s}
 .a #ctl button{font-size:0;width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;background:#111d;box-shadow:0 0 0 2px #fff8}
 .a #ctl button::before{content:"";width:22px;height:22px;background:#fff;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
@@ -161,13 +161,15 @@ textarea{height:210px;resize:vertical;line-height:1.4;display:block}
 .a.quiet.racing #ctl,.a.quiet #screen:fullscreen #ctl,.a.quiet #screen:fullscreen .acts{opacity:0}
 .a.quiet #screen:fullscreen,.a.quiet #screen:fullscreen *{cursor:none}
 .a #result{padding:10px;z-index:4}
-.a .card{padding:18px 12px 20px}
-.a #wl{font-size:11.4cqw}.a #who{font-size:19cqw;overflow-wrap:normal;margin:6px 0 10px}.a #wins{font-size:9cqw;line-height:1.12}
+.a .card{padding:4cqw 3.5cqw 5cqw}
+.a #wl{font-size:9.4cqw}.a #who{font-size:18cqw;overflow-wrap:normal;margin:1cqw 0 2cqw}.a #wins{font-size:7cqw;line-height:1.12}
 .a .card{position:relative}.a .acts button{font-size:16px}.a #screen:fullscreen .acts{position:absolute;left:0;right:0;top:100%;transition:opacity .3s}
 .a #pos{width:100%;min-height:44px;border-radius:6px;padding:9px 12px;margin-top:4px;font:inherit;background:#fff;color:#1a1512;border:2px solid #1a1512}
-.a #ctl{justify-content:flex-end;right:10px}.a #count{font-size:46cqw}.a #pimg{max-height:30cqh}
-.a #board{left:8px;right:8px;padding:7px 12px 9px}.a #stage.dense #call{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:6.1cqw;line-height:1.14;min-height:2.28em}
-@media(max-width:700px){.a #app{grid-template-columns:minmax(0,1fr);height:auto}.a #screen{height:88vh;height:88dvh}.a.racing #screen{height:100vh;height:100dvh}}
+.a #ctl{justify-content:flex-end;right:10px}.a #count{font-size:40cqw}.a #pimg{max-height:38cqh}
+.a .top{justify-content:flex-start}
+.a #board{left:10px;right:10px}.a #stage.dense #call{font-size:max(16px,3.7cqw)}
+.a #stage.dense .wide #call,.a #stage.dense .wide.wide #call{font-size:4.3cqw;line-height:1.14;min-height:2.28em}
+@media(max-width:900px){.a #app{grid-template-columns:minmax(0,1fr);height:auto}.a #screen{height:min(88vh,150vw)}.a.racing #screen{height:100vh;height:100dvh}}
 </style>
 <script>
 {
@@ -395,9 +397,9 @@ function layout(){
   const f=race?race.f:idleField(),n=f.length,bd=$('board');dense=H>W*1.1||n>20;$('stage').classList.toggle('dense',dense);
   bd.style.cssText='';bd.classList.remove('wide');let head=document.querySelector('.top').offsetHeight;
   if(dense){ // commentary sits between the title and the buttons when there is room, else below them
-    const q=$('clock'),l=q.offsetLeft+q.offsetWidth+12,b=[$('pause'),$('mute')].find(x=>!x.hidden),w=b.offsetLeft-12-l;
-    if(W>900&&w>300){bd.style.top='12px';bd.style.left=l+'px';bd.style.right=(W-b.offsetLeft+12)+'px';head=Math.max(head,104);bd.classList.add('wide')}
-    else{bd.style.top=head+'px';if(race)head+=82}}
+    const l=$('clock').offsetLeft+$('clock').offsetWidth+12;
+    if(W>560){bd.style.top='10px';bd.style.left=l+'px';bd.style.right='10px';bd.classList.add('wide')}
+    else{bd.style.top=head+'px';if(race)head+=56}}
   Q=dense?Math.min(H,(head+(W<=600?14:20))/.37):H;
   // name tags: as large as the lane allows; long names shrink a little before they are cut
   const g=geo(Math.max(n,1)),mx=W*(W<600?.45:.36);tagW=0;
@@ -620,7 +622,7 @@ $('ros').setAttribute('d',Array.from({length:32},(_,i)=>{const a=i/32*TAU,r=i%2?
 
 /* ---------- strip ---------- */
 function fitWho(){for(const e of [$('wl'),$('who'),$('wins')]){e.style.fontSize='';let z=parseFloat(getComputedStyle(e).fontSize);while(e.scrollWidth>e.clientWidth+1&&z>18){z*=.95;e.style.fontSize=z+'px'}}}
-const strip={pos:'start',whole:false};try{Object.assign(strip,JSON.parse(localStorage.getItem('raffle-strip')))}catch(e){}
+const strip={pos:'start'};try{Object.assign(strip,JSON.parse(localStorage.getItem('raffle-strip')))}catch(e){}
 const place=()=>{$('screen').style.setProperty('--pos',strip.pos);try{localStorage.setItem('raffle-strip',JSON.stringify(strip))}catch(e){}};
 $('pos').value=strip.pos;$('pos').onchange=e=>{strip.pos=e.target.value;place()};place();
 let rest=0;const wake=()=>{document.body.classList.remove('quiet');clearTimeout(rest);rest=setTimeout(()=>document.body.classList.add('quiet'),2500)};
