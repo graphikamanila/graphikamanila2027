@@ -35,7 +35,6 @@ main{height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) auto}
 button{font:400 clamp(30px,5vw,64px)/1 Bungee,Inter,sans-serif;min-width:min(86vw,7.4em);padding:.42em .7em .46em;border:0;border-radius:.24em;background:#fff;color:var(--blue);cursor:pointer;transition:background .4s,color .4s,transform .12s;font-variant-numeric:tabular-nums}
 button:active{transform:scale(.97)}
 button:disabled{background:transparent;color:#fff;cursor:default}
-.won button:disabled{visibility:hidden}
 .flood{transition:clip-path .7s cubic-bezier(.7,0,.15,1),background .3s}
 .prank .flood{background:#fff}
 .won button{background:var(--blue);color:#fff}
@@ -60,7 +59,7 @@ const $=id=>document.getElementById(id), m=$('m'), reel=$('reel'), win=$('win'),
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function rnd(n){const a=new Uint32Array(1),lim=Math.floor(4294967296/n)*n;do crypto.getRandomValues(a);while(a[0]>=lim);return a[0]%n}
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
-const STAR=['Ryan Bonifacio','Size 10'];let reveal=0, strip=shuffle(PEOPLE), pos=0, state='idle', t0=0, winner=null, last=0;
+const STAR=['Ryan Bonifacio','Size 10'];let strip=shuffle(PEOPLE), pos=0, state='idle', t0=0, winner=null, last=0;
 const layers=[...document.querySelectorAll('.layer')].map(l=>Array.from({length:SLOTS},()=>{const d=document.createElement('div');d.className='r';d.dir='auto';l.append(d);return d}));
 const ctx=document.createElement('canvas').getContext('2d');let rowH=100,fit=new Map();
 function measure(){
@@ -84,7 +83,7 @@ function paint(){
 }
 function draw(){
   if(state==='run')return;
-  winner=STAR;clearTimeout(reveal);
+  winner=STAR;
   const s=[...shuffle(PEOPLE),...shuffle(PEOPLE),...shuffle(PEOPLE)].slice(0,STEPS+SLOTS);
   s[STEPS]=winner; strip=s; pos=0;
   m.classList.remove('won','prank'); go.disabled=true; go.textContent=SECONDS; state='run'; t0=performance.now();
@@ -97,12 +96,13 @@ function finish(){
   const add=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;e.textContent=x;e.dir='auto';win.append(e)};
   add('p','tag','Winner');add('h1','',winner[0]);add('p','',winner[1]);
   win.classList.toggle('long',winner[0].length>22);
-  m.classList.add('won');go.textContent='';
-  reveal=setTimeout(()=>{
+  m.classList.add('won');go.disabled=false;go.textContent='Claim prize';
+}
+function prank(){
+  state='idle2';const add=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;e.textContent=x;win.append(e)};
     win.replaceChildren();win.classList.remove('long');
     add('p','tag','Sorry, Ryan!');add('h1','','It’s a prank!');add('p','','This draw was rigged. No raffle, no real names, no shoes.');
-    m.classList.add('prank');go.disabled=false;go.textContent='Prank again';go.focus({preventScroll:true});
-  },4000);
+    m.classList.add('prank');go.textContent='Prank again';go.focus({preventScroll:true});
 }
 function frame(now){
   const dt=Math.min(.1,(now-last)/1000);last=now;
@@ -114,7 +114,7 @@ function frame(now){
   }
   requestAnimationFrame(frame);
 }
-go.addEventListener('click',draw);
+go.addEventListener('click',()=>state==='won'?prank():draw());
 addEventListener('resize',()=>{measure();paint()});
 measure();document.fonts.ready.then(measure);requestAnimationFrame(frame);
 </script>
