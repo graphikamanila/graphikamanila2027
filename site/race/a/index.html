@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Raffle derby strip</title>
 <meta name="robots" content="noindex">
-<meta name="claude:search" content="Strip version: a 720 by 1080 column on a wide screen. A horse race raffle game and random name picker. Type or paste 2 to 45 entrants, set race length, then watch named horses with jockeys gallop until one champion charges from behind to win. Bright illustrated racecourse with large Shoe Game Manila logos pressed into the dirt track, a prize picker with pictures, a countdown clock, music, sounds and confetti. Also: raffle draw, prize draw, giveaway wheel alternative, horse race timer.">
+<meta name="claude:search" content="Strip version: a 512 by 768 pixel area on a wide screen. A horse race raffle game and random name picker. Type or paste 2 to 45 entrants, set race length, then watch named horses with jockeys gallop until one champion charges from behind to win. Bright illustrated racecourse with large Shoe Game Manila logos pressed into the dirt track, a prize picker with pictures, a countdown clock, music, sounds and confetti. Also: raffle draw, prize draw, giveaway wheel alternative, horse race timer.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow+Semi+Condensed:wght@500;600;700;800&display=swap">
 <style>
 /* Race day in full sun: turf green panel, terracotta dirt, white rail, rosette red accent. One palette in both themes. */
@@ -137,7 +137,7 @@ textarea{height:210px;resize:vertical;line-height:1.4;display:block}
   <label class="chk"><input type="checkbox" id="rem">Take the champion off the list after each race</label>
   <label class="chk" style="margin-top:-10px"><input type="checkbox" id="music">Play music during the race</label>
   <p class="hint">Every entry runs and has the same chance. The champion is drawn at random when you press start, then comes from behind in the last 3 seconds.</p>
-  <label for="pos">Where the strip sits in full screen<select id="pos"><option value="start">Left</option><option value="center">Center</option><option value="end">Right</option></select></label>
+  <label for="pos">Where the picture sits in full screen<select id="pos"><option value="start">Top left</option><option value="center">Middle</option><option value="end">Top right</option></select></label>
   <h2>Winners</h2>
   <p class="hint" id="none">No races run yet.</p>
   <ul id="log"></ul>
@@ -145,13 +145,13 @@ textarea{height:210px;resize:vertical;line-height:1.4;display:block}
 </section>
 </main>
 <style>
-/* Strip: always two thirds as wide as it is tall, so 720 x 1080 on a 1080-high screen. Sizes inside follow the strip (cqw, cqh). */
+/* Strip: always two thirds as wide as it is tall, so 512 x 768 pixels, smaller only where the window is smaller. Sizes inside follow the strip (cqw, cqh). */
 .a #app{display:grid;grid-template-columns:max-content minmax(0,560px);height:100%;justify-content:start}
-.a #screen{height:100vh;height:100dvh;background:#000;display:flex;justify-content:center;align-items:center;overflow:hidden}
-.a #stage{height:min(100%,150vw);width:auto;min-height:0;aspect-ratio:2/3;flex:none;container-type:size}
-@media(min-width:901px){.a:not(.racing) #screen:not(:fullscreen) #stage{height:min(100%,calc((100vw - 380px)*1.5))}}
+.a #screen{height:100vh;height:100dvh;background:#000;display:flex;justify-content:center;align-items:flex-start;overflow:hidden}
+.a #stage{height:min(100%,150vw,var(--sh,768px));width:auto;min-height:0;aspect-ratio:2/3;flex:none;container-type:size}
+@media(min-width:901px){.a:not(.racing) #screen:not(:fullscreen) #stage{height:min(100%,calc((100vw - 380px)*1.5),var(--sh,768px))}}
 .a.racing #app{grid-template-columns:minmax(0,1fr)}
-.a.racing #screen,.a #screen:fullscreen{width:100%;justify-content:var(--pos,start)}
+.a.racing #screen,.a #screen:fullscreen{width:100%;justify-content:var(--pos,start);align-items:var(--up,start)}
 .a .top{padding:10px 10px 0;gap:0;justify-content:center;flex-wrap:wrap}.a #sp{display:none}
 .a #clock{font-size:13.5cqw;margin:0}
 .a #ctl{position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:center;gap:8px;z-index:3;transition:opacity .3s}
@@ -161,12 +161,12 @@ textarea{height:210px;resize:vertical;line-height:1.4;display:block}
 /* on the display the buttons fade out until the mouse moves */
 .a.quiet.racing #ctl,.a.quiet #screen:fullscreen #ctl,.a.quiet #screen:fullscreen .acts{opacity:0}
 .a.quiet #screen:fullscreen,.a.quiet #screen:fullscreen *{cursor:none}
-.a #result{padding:10px;z-index:4}
+.a #result{padding:10px;z-index:4;scrollbar-width:none}
 .a .card{padding:4cqw 3.5cqw 5cqw}
 .a #wl{font-size:9.4cqw}.a #who{font-size:18cqw;overflow-wrap:normal;margin:1cqw 0 2cqw}.a #wins{font-size:7cqw;line-height:1.12}
 .a .card{position:relative}.a .acts button{font-size:16px}.a #screen:fullscreen .acts{position:absolute;left:0;right:0;top:100%;transition:opacity .3s}
 .a #pos{width:100%;min-height:44px;border-radius:6px;padding:9px 12px;margin-top:4px;font:inherit;background:#fff;color:#1a1512;border:2px solid #1a1512}
-.a #ctl{justify-content:flex-end;right:10px}.a #count{font-size:40cqw}.a #pimg{max-height:38cqh}
+.a #ctl{justify-content:flex-end;right:10px}.a #count{font-size:40cqw}.a #pimg{max-height:31cqh}
 .a .top{justify-content:flex-start}
 .a #board{left:10px;right:10px}.a #stage.dense #call{font-size:max(16px,3.7cqw)}
 .a #stage.dense .wide #call,.a #stage.dense .wide.wide #call{font-size:4.3cqw;line-height:1.14;min-height:2.28em}
@@ -399,7 +399,7 @@ function layout(){
   bd.style.cssText='';bd.classList.remove('wide');let head=document.querySelector('.top').offsetHeight;
   if(dense){ // commentary sits between the title and the buttons when there is room, else below them
     const l=$('clock').offsetLeft+$('clock').offsetWidth+12;
-    if(W>560){bd.style.top='10px';bd.style.left=l+'px';bd.style.right='10px';bd.classList.add('wide')}
+    if(W>480){bd.style.top='10px';bd.style.left=l+'px';bd.style.right='10px';bd.classList.add('wide')}
     else{bd.style.top=head+'px';if(race)head+=56}}
   Q=dense?Math.min(H,(head+(W<=600?14:20))/.37):H;
   // name tags: as large as the lane allows; long names shrink a little before they are cut
@@ -624,8 +624,11 @@ $('ros').setAttribute('d',Array.from({length:32},(_,i)=>{const a=i/32*TAU,r=i%2?
 /* ---------- strip ---------- */
 function fitWho(){for(const e of [$('wl'),$('who'),$('wins')]){e.style.fontSize='';let z=parseFloat(getComputedStyle(e).fontSize);while(e.scrollWidth>e.clientWidth+1&&z>18){z*=.95;e.style.fontSize=z+'px'}}}
 const strip={pos:'start'};try{Object.assign(strip,JSON.parse(localStorage.getItem('raffle-strip')))}catch(e){}
-const place=()=>{$('screen').style.setProperty('--pos',strip.pos);try{localStorage.setItem('raffle-strip',JSON.stringify(strip))}catch(e){}};
+const place=()=>{$('screen').style.setProperty('--pos',strip.pos);$('screen').style.setProperty('--up',strip.pos=='center'?'center':'start');try{localStorage.setItem('raffle-strip',JSON.stringify(strip))}catch(e){}};
 $('pos').value=strip.pos;$('pos').onchange=e=>{strip.pos=e.target.value;place()};place();
+// In full screen on a computer the size is counted in real screen pixels, so display scaling or browser zoom cannot change it.
+const exact=()=>{const k=document.fullscreenElement&&screen.width*devicePixelRatio>=1000&&screen.width>=800?devicePixelRatio:1;$('screen').style.setProperty('--sh',768/k+'px')};
+addEventListener('resize',exact);document.addEventListener('fullscreenchange',exact);exact();
 let rest=0;const wake=()=>{document.body.classList.remove('quiet');clearTimeout(rest);rest=setTimeout(()=>document.body.classList.add('quiet'),2500)};
 addEventListener('pointermove',wake);addEventListener('pointerdown',wake);document.addEventListener('fullscreenchange',()=>{wake();if(mode=='done')fitWho()});wake();
 cv.onclick=()=>{if(mode=='idle'&&document.fullscreenElement)start()};

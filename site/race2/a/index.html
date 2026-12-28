@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Raffle wheel strip</title>
 <meta name="robots" content="noindex">
-<meta name="claude:search" content="Strip version: a 720 by 1080 column on a wide screen. A spinning raffle wheel and random name picker. A big multi-colored prize wheel with its pointer at the top and a moving, color-changing background holds up to 45 names, spins for 15 seconds with ticking, music and a countdown, then lands on one winner and shows the winner and a typed-in prize with confetti. Names and the prize are edited in a side panel. Also: wheel of names, prize wheel, giveaway spinner.">
+<meta name="claude:search" content="Strip version: a 512 by 768 pixel area on a wide screen. A spinning raffle wheel and random name picker. A big multi-colored prize wheel with its pointer at the top and a moving, color-changing background holds up to 45 names, spins for 15 seconds with ticking, music and a countdown, then lands on one winner and shows the winner and a typed-in prize with confetti. Names and the prize are edited in a side panel. Also: wheel of names, prize wheel, giveaway spinner.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow+Semi+Condensed:wght@500;600;700;800&display=swap">
 <style>
 /* Fairground wheel in daylight: sunny yellow ground, black and white housing, every other colour belongs to the wheel. */
@@ -101,7 +101,7 @@ label{font-weight:600;display:block}
   <label class="chk"><input type="checkbox" id="rem">Take the winner off the wheel after each spin</label>
   <label class="chk" style="margin-top:-10px"><input type="checkbox" id="music">Play music during the spin</label>
   <p class="hint" id="nh">Every name gets one equal slice, so everyone has the same chance. The winner is drawn at random when you press spin, and the wheel stops there after 15 seconds.</p>
-  <label for="pos">Where the strip sits in full screen<select id="pos"><option value="start">Left</option><option value="center">Center</option><option value="end">Right</option></select></label>
+  <label for="pos">Where the picture sits in full screen<select id="pos"><option value="start">Top left</option><option value="center">Middle</option><option value="end">Top right</option></select></label>
   <h2>Winners</h2>
   <p class="hint" id="none">No spins yet.</p>
   <ul id="log"></ul>
@@ -109,13 +109,13 @@ label{font-weight:600;display:block}
 </section>
 </main>
 <style>
-/* Strip: always two thirds as wide as it is tall, so 720 x 1080 on a 1080-high screen. Sizes inside follow the strip (cqw, cqh). */
+/* Strip: always two thirds as wide as it is tall, so 512 x 768 pixels, smaller only where the window is smaller. Sizes inside follow the strip (cqw, cqh). */
 .a #app{display:grid;grid-template-columns:max-content minmax(0,560px);height:100%;justify-content:start}
-.a #screen{height:100vh;height:100dvh;background:#000;display:flex;justify-content:center;align-items:center;overflow:hidden}
-.a #stage{height:min(100%,150vw);width:auto;min-height:0;aspect-ratio:2/3;flex:none;container-type:size}
-@media(min-width:901px){.a:not(.spinning) #screen:not(:fullscreen) #stage{height:min(100%,calc((100vw - 380px)*1.5))}}
+.a #screen{height:100vh;height:100dvh;background:#000;display:flex;justify-content:center;align-items:flex-start;overflow:hidden}
+.a #stage{height:min(100%,150vw,var(--sh,768px));width:auto;min-height:0;aspect-ratio:2/3;flex:none;container-type:size}
+@media(min-width:901px){.a:not(.spinning) #screen:not(:fullscreen) #stage{height:min(100%,calc((100vw - 380px)*1.5),var(--sh,768px))}}
 .a.spinning #app{grid-template-columns:minmax(0,1fr)}
-.a.spinning #screen,.a #screen:fullscreen{width:100%;justify-content:var(--pos,start)}
+.a.spinning #screen,.a #screen:fullscreen{width:100%;justify-content:var(--pos,start);align-items:var(--up,start)}
 .a .top{padding:10px 10px 0;gap:0;justify-content:center;flex-wrap:wrap}.a #sp{display:none}
 .a #clock{font-size:13.5cqw;margin:0}
 .a #ctl{position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:center;gap:8px;z-index:3;transition:opacity .3s}
@@ -125,7 +125,7 @@ label{font-weight:600;display:block}
 /* on the display the buttons fade out until the mouse moves */
 .a.quiet.spinning #ctl,.a.quiet #screen:fullscreen #ctl,.a.quiet #screen:fullscreen .acts{opacity:0}
 .a.quiet #screen:fullscreen,.a.quiet #screen:fullscreen *{cursor:none}
-.a #result{padding:10px;z-index:4}
+.a #result{padding:10px;z-index:4;scrollbar-width:none}
 .a .card{padding:4cqw 3.5cqw 5cqw}
 .a #wl{font-size:9.4cqw}.a #who{font-size:18cqw;overflow-wrap:normal;margin:1cqw 0 2cqw}.a #wins{font-size:7cqw;line-height:1.12}
 .a .card{position:relative}.a .acts button{font-size:16px}.a #screen:fullscreen .acts{position:absolute;left:0;right:0;top:100%;transition:opacity .3s}
@@ -445,8 +445,11 @@ addEventListener('pagehide',()=>{const n=lines(st.names).length;if(shared&&dirty
 /* ---------- strip ---------- */
 function fitWho(){for(const e of [$('wl'),$('who'),$('wins')]){e.style.fontSize='';let z=parseFloat(getComputedStyle(e).fontSize);while(e.scrollWidth>e.clientWidth+1&&z>18){z*=.95;e.style.fontSize=z+'px'}}}
 const strip={pos:'start'};try{Object.assign(strip,JSON.parse(localStorage.getItem('raffle-strip')))}catch(e){}
-const place=()=>{$('screen').style.setProperty('--pos',strip.pos);try{localStorage.setItem('raffle-strip',JSON.stringify(strip))}catch(e){}};
+const place=()=>{$('screen').style.setProperty('--pos',strip.pos);$('screen').style.setProperty('--up',strip.pos=='center'?'center':'start');try{localStorage.setItem('raffle-strip',JSON.stringify(strip))}catch(e){}};
 $('pos').value=strip.pos;$('pos').onchange=e=>{strip.pos=e.target.value;place()};place();
+// In full screen on a computer the size is counted in real screen pixels, so display scaling or browser zoom cannot change it.
+const exact=()=>{const k=document.fullscreenElement&&screen.width*devicePixelRatio>=1000&&screen.width>=800?devicePixelRatio:1;$('screen').style.setProperty('--sh',768/k+'px')};
+addEventListener('resize',exact);document.addEventListener('fullscreenchange',exact);exact();
 let rest=0;const wake=()=>{document.body.classList.remove('quiet');clearTimeout(rest);rest=setTimeout(()=>document.body.classList.add('quiet'),2500)};
 addEventListener('pointermove',wake);addEventListener('pointerdown',wake);document.addEventListener('fullscreenchange',()=>{wake();if(mode=='done')fitWho()});wake();
 
