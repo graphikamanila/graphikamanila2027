@@ -110,9 +110,10 @@ label{font-weight:600;display:block}
 </main>
 <style>
 /* Strip: always two thirds as wide as it is tall, so 720 x 1080 on a 1080-high screen. Sizes inside follow the strip (cqw, cqh). */
-.a #app{display:grid;grid-template-columns:auto minmax(0,560px);height:100%;justify-content:start}
+.a #app{display:grid;grid-template-columns:max-content minmax(0,560px);height:100%;justify-content:start}
 .a #screen{height:100vh;height:100dvh;background:#000;display:flex;justify-content:center;align-items:center;overflow:hidden}
 .a #stage{height:min(100%,150vw);width:auto;min-height:0;aspect-ratio:2/3;flex:none;container-type:size}
+@media(min-width:901px){.a:not(.spinning) #screen:not(:fullscreen) #stage{height:min(100%,calc((100vw - 380px)*1.5))}}
 .a.spinning #app{grid-template-columns:minmax(0,1fr)}
 .a.spinning #screen,.a #screen:fullscreen{width:100%;justify-content:var(--pos,start)}
 .a .top{padding:10px 10px 0;gap:0;justify-content:center;flex-wrap:wrap}.a #sp{display:none}
