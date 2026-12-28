@@ -95,11 +95,11 @@ function paint(){
   }
 }
 function draw(){
-  if(state==='run'||!PEOPLE.length)return;
-  if(!pool.length)pool=PEOPLE.slice();
+  if(state==='run'||!pool.length)return;
+  // Each winner leaves the pool until the page is refreshed.
   winner=pool.splice(rnd(pool.length),1)[0];
   // Reel of shuffled names that lands on the winner; the winner appears nowhere else on it.
-  const others=PEOPLE.filter(x=>x!==winner), s=[];
+  const others=pool, s=[]; // past winners don't roll by either
   while(s.length<STEPS+SLOTS)s.push(...(others.length?shuffle(others):[winner]));
   s.length=STEPS+SLOTS;
   s[STEPS]=winner; strip=s; pos=0;
@@ -113,7 +113,7 @@ function finish(){
   const add=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;e.textContent=x;e.dir='auto';win.append(e)};
   add('p','tag','Winner');add('h1','',winner[0]);if(winner[1])add('p','size',winner[1]);
   win.classList.toggle('long',winner[0].length>22);
-  m.classList.remove('run');m.classList.add('won');go.disabled=false;go.textContent='Draw again';go.focus({preventScroll:true});
+  m.classList.remove('run');m.classList.add('won');go.disabled=!pool.length;go.textContent=pool.length?'Draw again':'All drawn';go.focus({preventScroll:true});
 }
 // Before the draw: swipe, drag or use the mouse wheel to browse the names. It never affects the draw.
 let held=null, lastY=0, lastT=0, vel=0;
